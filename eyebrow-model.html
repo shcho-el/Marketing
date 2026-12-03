@@ -101,9 +101,9 @@ section.block{padding-block:88px 0}
 .target span{align-self:stretch;display:flex;align-items:center;background:var(--ink);color:#fff;font-size:.8rem;letter-spacing:.06em;padding:11px 13px;margin-right:14px}
 .case-title{display:flex;align-items:center;gap:22px;flex-wrap:wrap;margin:12px 0 8px}
 .case-title h2{margin:0!important}
-.bubble{position:relative;display:inline-block;background:var(--brow);color:#fff;font-weight:700;font-size:1.05rem;letter-spacing:-.02em;padding:12px 18px;border-radius:16px;box-shadow:0 10px 22px -10px rgba(255,46,110,.8);animation:bob 2.4s ease-in-out infinite}
-.bubble b{color:var(--pop)}
-.bubble::before{content:"";position:absolute;left:-9px;top:50%;margin-top:-9px;border:9px solid transparent;border-left:0;border-right:11px solid var(--brow)}
+.bubble{position:relative;display:inline-block;background:var(--pop);color:var(--ink);font-weight:600;font-size:1.05rem;letter-spacing:-.02em;padding:12px 18px;border-radius:16px;box-shadow:0 10px 22px -12px rgba(160,130,0,.7);animation:bob 2.4s ease-in-out infinite}
+.bubble b{font-weight:800}
+.bubble::before{content:"";position:absolute;left:-13px;bottom:7px;width:20px;height:16px;background:var(--pop);clip-path:polygon(0 100%,100% 0,100% 72%)}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 .marquee{overflow:hidden;padding:6px 0 10px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
 .track{display:flex;gap:16px;width:max-content;animation:roll 38s linear infinite}
@@ -112,7 +112,14 @@ section.block{padding-block:88px 0}
 .case{margin:0;position:relative;flex:none;width:300px;aspect-ratio:1;border-radius:18px;overflow:hidden;background:#e9e9ec;box-shadow:0 14px 30px -18px rgba(11,11,12,.45)}
 .case img{width:100%;height:100%;object-fit:cover}
 .case figcaption{position:absolute;left:12px;top:12px;font-size:.72rem;font-weight:700;letter-spacing:.1em;color:#fff;background:rgba(11,11,12,.72);padding:5px 9px;border-radius:6px}
-.case-cta{margin-top:28px;display:flex;justify-content:center}
+.case-cta{margin-top:30px;display:flex;justify-content:center}
+.case-btn{display:inline-flex;align-items:stretch;background:var(--ink);color:#fff;text-decoration:none;font-weight:700;font-size:1.05rem;border-radius:8px;overflow:hidden;box-shadow:6px 6px 0 var(--pop);transition:transform .15s,box-shadow .15s}
+.case-btn span{padding:17px 26px}
+.case-btn i{display:grid;place-items:center;width:58px;background:var(--pop);color:var(--ink)}
+.case-btn i svg{width:22px;height:22px;transition:transform .2s}
+.case-btn:hover{transform:translate(-2px,-2px);box-shadow:8px 8px 0 var(--pop)}
+.case-btn:hover i svg{transform:translateX(3px)}
+.case-btn:focus-visible{outline:3px solid var(--brow);outline-offset:4px}
 @media (prefers-reduced-motion:reduce){.marquee{overflow-x:auto;-webkit-mask-image:none;mask-image:none}}
 .sec-head p{margin:0;color:var(--sub)}
 
@@ -310,13 +317,15 @@ footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--faint);f
 }
 @media (max-width:640px){
   .mbr{display:inline}
-  .case-title{flex-direction:column;align-items:flex-start;gap:16px}
-  .bubble{font-size:.98rem;padding:11px 16px}
-  .bubble::before{left:22px;top:-9px;margin-top:0;border:9px solid transparent;border-top:0;border-bottom:11px solid var(--brow)}
+  .case-title{gap:14px;flex-wrap:nowrap}
+  .case-title h2{font-size:1.6rem;white-space:nowrap}
+  .bubble{font-size:.8rem;line-height:1.35;padding:8px 12px;border-radius:12px}
+  .bubble::before{left:-10px;bottom:5px;width:15px;height:12px}
   .case{width:220px;border-radius:14px}
   .track{gap:12px;animation-duration:30s}
   @keyframes roll{to{transform:translateX(calc(-50% - 6px))}}
-  .case-cta .cta{width:100%;justify-content:center}
+  .case-btn{width:calc(100% - 6px)}
+  .case-btn span{flex:1;text-align:center}
   .cta-hero{display:flex;justify-content:center;width:100%;font-size:1.15rem;padding:20px 24px}
   .d-only{display:none}
   .must-card{padding-bottom:64px!important}
@@ -459,15 +468,14 @@ footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--faint);f
     <div class="wrap">
       <div class="sec-head">
         <span class="eyebrow">Real Case</span>
-        <div class="case-title"><h2>실제 시술 케이스</h2><span class="bubble">한 달에 <b>3,000명</b>이 시술하는 <b>눈썹맛집</b></span></div>
+        <div class="case-title"><h2>실제 시술 케이스</h2><span class="bubble">한 달에 <b>3,000명</b>이<br class="mbr"> 시술하는 <b>눈썹맛집</b></span></div>
         <p>한 올 한 올, 원래 내 눈썹처럼 자연스럽게.<br class="mbr"> 다음 케이스의 주인공이 되어보세요!</p>
       </div>
     </div>
     <div class="marquee" aria-label="실제 시술 전후 사진">
       <div class="track"><figure class="case"><img src="img/case-1.webp" alt="눈썹 시술 전후 사례 1" width="720" height="720" loading="lazy"><figcaption>CASE 01</figcaption></figure><figure class="case"><img src="img/case-2.webp" alt="눈썹 시술 전후 사례 2" width="720" height="720" loading="lazy"><figcaption>CASE 02</figcaption></figure><figure class="case"><img src="img/case-3.webp" alt="눈썹 시술 전후 사례 3" width="720" height="720" loading="lazy"><figcaption>CASE 03</figcaption></figure><figure class="case"><img src="img/case-4.webp" alt="눈썹 시술 전후 사례 4" width="720" height="720" loading="lazy"><figcaption>CASE 04</figcaption></figure><figure class="case"><img src="img/case-5.webp" alt="눈썹 시술 전후 사례 5" width="720" height="720" loading="lazy"><figcaption>CASE 05</figcaption></figure><figure class="case"><img src="img/case-6.webp" alt="눈썹 시술 전후 사례 6" width="720" height="720" loading="lazy"><figcaption>CASE 06</figcaption></figure><figure class="case" aria-hidden="true"><img src="img/case-1.webp" alt="" width="720" height="720" loading="lazy"><figcaption>CASE 01</figcaption></figure><figure class="case" aria-hidden="true"><img src="img/case-2.webp" alt="" width="720" height="720" loading="lazy"><figcaption>CASE 02</figcaption></figure><figure class="case" aria-hidden="true"><img src="img/case-3.webp" alt="" width="720" height="720" loading="lazy"><figcaption>CASE 03</figcaption></figure><figure class="case" aria-hidden="true"><img src="img/case-4.webp" alt="" width="720" height="720" loading="lazy"><figcaption>CASE 04</figcaption></figure><figure class="case" aria-hidden="true"><img src="img/case-5.webp" alt="" width="720" height="720" loading="lazy"><figcaption>CASE 05</figcaption></figure><figure class="case" aria-hidden="true"><img src="img/case-6.webp" alt="" width="720" height="720" loading="lazy"><figcaption>CASE 06</figcaption></figure></div>
     </div>
-    <div class="wrap case-cta"><a class="cta" href="#apply">나도 모델 지원하기
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+    <div class="wrap case-cta"><a class="case-btn" href="#apply"><span>나도 모델 지원하기</span><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></a></div>
   </section>
 
   <!-- ================= PROCESS ================= -->
