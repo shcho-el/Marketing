@@ -99,6 +99,12 @@ section.block{padding-block:88px 0}
 .sec-head h2{font-family:var(--f-display);font-weight:700;font-size:clamp(1.8rem,3.6vw,2.6rem);line-height:1.25;letter-spacing:-.04em;margin:12px 0 8px}
 .target{display:inline-flex;align-items:center;margin-top:16px!important;border:1.5px solid var(--ink);border-radius:3px;background:var(--surface);color:var(--ink)!important;font-weight:700;font-size:1.05rem;line-height:1;padding-right:16px}
 .target span{align-self:stretch;display:flex;align-items:center;background:var(--ink);color:#fff;font-size:.8rem;letter-spacing:.06em;padding:11px 13px;margin-right:14px}
+.case-title{display:flex;align-items:center;gap:22px;flex-wrap:wrap;margin:12px 0 8px}
+.case-title h2{margin:0!important}
+.bubble{position:relative;display:inline-block;background:var(--brow);color:#fff;font-weight:700;font-size:1.05rem;letter-spacing:-.02em;padding:12px 18px;border-radius:16px;box-shadow:0 10px 22px -10px rgba(255,46,110,.8);animation:bob 2.4s ease-in-out infinite}
+.bubble b{color:var(--pop)}
+.bubble::before{content:"";position:absolute;left:-9px;top:50%;margin-top:-9px;border:9px solid transparent;border-left:0;border-right:11px solid var(--brow)}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 .marquee{overflow:hidden;padding:6px 0 10px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
 .track{display:flex;gap:16px;width:max-content;animation:roll 38s linear infinite}
 .marquee:hover .track,.marquee:active .track{animation-play-state:paused}
@@ -304,6 +310,9 @@ footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--faint);f
 }
 @media (max-width:640px){
   .mbr{display:inline}
+  .case-title{flex-direction:column;align-items:flex-start;gap:16px}
+  .bubble{font-size:.98rem;padding:11px 16px}
+  .bubble::before{left:22px;top:-9px;margin-top:0;border:9px solid transparent;border-top:0;border-bottom:11px solid var(--brow)}
   .case{width:220px;border-radius:14px}
   .track{gap:12px;animation-duration:30s}
   @keyframes roll{to{transform:translateX(calc(-50% - 6px))}}
@@ -450,7 +459,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--faint);f
     <div class="wrap">
       <div class="sec-head">
         <span class="eyebrow">Real Case</span>
-        <h2>실제 시술 케이스</h2>
+        <div class="case-title"><h2>실제 시술 케이스</h2><span class="bubble">한 달에 <b>3,000명</b>이 시술하는 <b>눈썹맛집</b></span></div>
         <p>한 올 한 올, 원래 내 눈썹처럼 자연스럽게.<br class="mbr"> 다음 케이스의 주인공이 되어보세요!</p>
       </div>
     </div>
