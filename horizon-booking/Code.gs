@@ -20,8 +20,9 @@ const CONFIG = {
   SHEET_ID: '',
 
   TIMEZONE: 'Asia/Seoul',
-  WEEKS_AHEAD: 6,              // 내일부터 몇 주 뒤까지 보여줄지 (LAST_DATE가 있으면 그 날짜까지만)
-  LAST_DATE: '2026-12-03',     // 이 날짜까지만 신청 가능. 비우면 WEEKS_AHEAD까지
+  // 다음 주 월요일부터 몇 주를 보여줄지. 2 = 다음 주 + 다다음 주 (매주 월요일에 자동으로 한 주씩 넘어가요)
+  NEXT_WEEKS: 2,
+  LAST_DATE: '',               // 이 날짜까지만 신청 가능 (비우면 위 NEXT_WEEKS 기준)
   SHOOT_WEEKDAYS: [3, 4],      // 0=일 … 3=수, 4=목
   TIMES: ['11:00', '14:00', '15:00', '16:00', '17:00'], // 오전 10시는 모든 날짜에서 닫음
   // 요일마다 빼는 시간 (3=수, 4=목). 수요일 15~16시, 목요일 16~17시는 촬영 불가
@@ -184,12 +185,14 @@ function slotCounts_() {
   return out;
 }
 
-/** 내일부터 WEEKS_AHEAD주 동안의 촬영 가능 날짜 { 'yyyy-MM-dd': [{time, full}] } */
+/** 다음 주 월요일부터 NEXT_WEEKS주 동안의 촬영 가능 날짜 { 'yyyy-MM-dd': [{time, full}] } */
 function getSlots() {
   const today = Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'yyyy-MM-dd').split('-').map(Number);
   const counts = slotCounts_();
   const out = {};
-  for (let i = 1; i <= CONFIG.WEEKS_AHEAD * 7; i++) {
+  const dow = new Date(Date.UTC(today[0], today[1] - 1, today[2])).getUTCDay();
+  const startOffset = ((8 - dow) % 7) || 7; // 다음 주 월요일까지 남은 날 (오늘이 월요일이면 7일 뒤)
+  for (let i = startOffset; i < startOffset + CONFIG.NEXT_WEEKS * 7; i++) {
     const dt = new Date(Date.UTC(today[0], today[1] - 1, today[2] + i));
     if (CONFIG.SHOOT_WEEKDAYS.indexOf(dt.getUTCDay()) < 0) continue;
     const key = Utilities.formatDate(dt, 'UTC', 'yyyy-MM-dd');
