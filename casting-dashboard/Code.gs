@@ -41,6 +41,10 @@ function getData() {
     return readCols_(tab_(CONFIG.JONGNO_SHEET_ID, '캘린더'),
       ['지점', '구분', '이름', '센터', '일자', '시간', '일정 상태', '진행 단계', '촬영 영상 링크', '제작 메모', '테스트', '원본ID']);
   });
+  read('ai', '종로 AI 영상(힉스필드)', function () {
+    return readCols_(tab_(CONFIG.JONGNO_SHEET_ID, CONFIG.AI_TAB || '힉스필드'),
+      ['일자', '센터', '영상 제목', '영상 링크', '모델', '작업자', '비고', '숨김', '파일ID']);
+  });
   read('inf', '종로 인플루언서', function () {
     return readCols_(tab_(CONFIG.JONGNO_SHEET_ID, '인플루언서'),
       ['인플루언서명', '업체', '인스타', '프로필 링크', '연락처', '센터', '일정 상태', '일자', '시간', '메모', '테스트', '고유ID']);

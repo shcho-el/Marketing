@@ -396,5 +396,25 @@ function buildBoard_(t, today) {
   [['종로', buildJongno_], ['송도', buildSongdo_]].forEach(function (p) {
     try { rows = rows.concat(p[1](t, today)); } catch (e) { errors.push(p[0] + ': ' + (e && e.message || e)); }
   });
-  return { rows: rows, errors: errors, statuses: STATUSES, channels: CHANNELS, today: today };
+  var ai = [];
+  try { ai = buildAi_(t); } catch (e) { errors.push('AI 영상: ' + (e && e.message || e)); }
+  return { rows: rows, ai: ai, errors: errors, statuses: STATUSES, channels: CHANNELS, today: today };
+}
+
+/* ---------- AI 영상 제작 (종로 시트 '힉스필드' 탭) ---------- */
+/**
+ * AI로 만든 영상 목록. 촬영 캘린더·지원자와는 따로 보여줘요.
+ * 모델 칸이 'AI'면 AI 모델로 만든 영상, 사람 이름이면 그 모델 영상을 AI로 변형한 영상이에요.
+ */
+function buildAi_(t) {
+  return toObjects_(t.ai || []).filter(function (r) {
+    return r['영상 제목'] && !isTrue_(r['숨김']);
+  }).map(function (r, i) {
+    var model = String(r['모델'] || '').trim();
+    return {
+      id: 'AI' + (r['파일ID'] || i), date: ymd_(r['일자']), center: centerName_(r['센터']),
+      title: String(r['영상 제목']).trim(), link: safeUrl_(r['영상 링크']), model: model,
+      aiModel: /^ai$/i.test(model), worker: String(r['작업자'] || '').trim(), note: r['비고'] || '',
+    };
+  }).sort(function (a, b) { return (b.date || '').localeCompare(a.date || ''); });
 }

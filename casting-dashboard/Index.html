@@ -106,6 +106,7 @@ button.kpi:hover { border-color: var(--pc); }
 body[data-tab="calendar"] .t2 { display: none !important; }
 body[data-tab="pool"] .np { display: none !important; }
 body[data-tab="applicants"] .nc { display: none !important; }
+body[data-tab="ai"] .na { display: none !important; }
 
 /* 카드 */
 .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; }
@@ -193,6 +194,7 @@ td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 td.nm .who { display: flex; align-items: center; gap: 6px; font-size: 15.5px; font-weight: 800; white-space: nowrap; }
 td.nm .age { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; white-space: nowrap; }
 td.nm .links { margin-top: 6px; }
+td.ai-t .who { white-space: normal; font-size: 14.5px; font-weight: 700; overflow-wrap: anywhere; max-width: 520px; }
 td.st .raw { display: block; font-size: 12.5px; color: var(--muted); margin-top: 4px; }
 td.memo { min-width: 200px; max-width: 320px; white-space: pre-wrap; overflow-wrap: anywhere; }
 td.memo .av { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
@@ -323,8 +325,9 @@ header.top .brand { gap: 20px; }
   <a class="btn" id="lnSongdo" hidden rel="noopener">송도 현황판</a>
   <nav class="tabs" role="tablist" aria-label="화면">
     <button type="button" role="tab" id="tab-calendar" data-tab="calendar" aria-selected="true"><span class="lg">촬영 </span>캘린더<span class="n" id="nCal"></span></button>
-    <button type="button" role="tab" id="tab-applicants" data-tab="applicants" aria-selected="false">지원자 전체<span class="n" id="nApp"></span></button>
-    <button type="button" role="tab" id="tab-pool" data-tab="pool" aria-selected="false"><span class="lg">자체 </span>소싱 리스트<span class="n" id="nPool"></span></button>
+    <button type="button" role="tab" id="tab-applicants" data-tab="applicants" aria-selected="false">지원자<span class="lg"> 전체</span><span class="n" id="nApp"></span></button>
+    <button type="button" role="tab" id="tab-ai" data-tab="ai" aria-selected="false">AI 영상<span class="lg"> 제작</span><span class="n" id="nAi"></span></button>
+    <button type="button" role="tab" id="tab-pool" data-tab="pool" aria-selected="false"><span class="lg">자체 </span>소싱<span class="lg"> 리스트</span><span class="n" id="nPool"></span></button>
   </nav>
 </div></header>
 
@@ -332,15 +335,15 @@ header.top .brand { gap: 20px; }
   <p class="lede" id="lede">—</p>
   <div id="alerts"></div>
   <section class="kpis" id="kpis" aria-label="요약"></section>
-  <div class="stline t2 np" id="stline" aria-label="상태별 인원"></div>
+  <div class="stline t2 np na" id="stline" aria-label="상태별 인원"></div>
 
   <div class="bar" role="search">
-    <div class="seg np" id="segBranch"><button data-v="" class="on">전체 지점</button><button data-v="종로">종로</button><button data-v="송도">송도</button></div>
-    <div class="seg np" id="segCh"><button data-v="" class="on">전체 경로</button><button data-v="자체 지원">자체 지원</button><button data-v="자체 소싱" class="nc">자체 소싱</button><button data-v="외주 소싱">외주 소싱</button></div>
+    <div class="seg np na" id="segBranch"><button data-v="" class="on">전체 지점</button><button data-v="종로">종로</button><button data-v="송도">송도</button></div>
+    <div class="seg np na" id="segCh"><button data-v="" class="on">전체 경로</button><button data-v="자체 지원">자체 지원</button><button data-v="자체 소싱" class="nc">자체 소싱</button><button data-v="외주 소싱">외주 소싱</button></div>
     <select id="fCenter" class="np" aria-label="센터"><option value="">전체 센터</option></select>
-    <select id="fStatus" class="t2 np" aria-label="상태"><option value="">전체 상태</option></select>
+    <select id="fStatus" class="t2 np na" aria-label="상태"><option value="">전체 상태</option></select>
     <input type="search" id="fQ" class="t2" placeholder="이름 · 연락처 · 메모 · 업체 검색" aria-label="검색">
-    <label class="chk t2 np"><input type="checkbox" id="fOff">보류·제외 포함</label>
+    <label class="chk t2 np na"><input type="checkbox" id="fOff">보류·제외 포함</label>
     <span class="sp"></span>
     <span class="count" id="count"></span>
   </div>
@@ -370,6 +373,10 @@ header.top .brand { gap: 20px; }
     <div id="sections"></div>
   </div>
 
+  <div id="pane-ai" role="tabpanel" aria-labelledby="tab-ai" hidden>
+    <div id="aiSections"></div>
+  </div>
+
   <div id="pane-pool" role="tabpanel" aria-labelledby="tab-pool" hidden>
     <div id="poolSections"></div>
   </div>
@@ -390,8 +397,9 @@ header.top .brand { gap: 20px; }
   var SORT = { k: 'status', dir: 1 };
   var VIEW = { y: 0, m: 0, init: false };
   var TAB = 'calendar';
-  var TABS = ['calendar', 'applicants', 'pool'];
+  var TABS = ['calendar', 'applicants', 'ai', 'pool'];
   var POOL = { dm: '' };
+  var AIF = { kind: '' };
   var PSORT = { k: 'followers', dir: -1 };
   /** 지원자·촬영 (소싱 리스트 후보 빼고) */
   var base = function () { return DATA.rows.filter(function (r) { return !r.prospect; }); };
@@ -502,17 +510,20 @@ header.top .brand { gap: 20px; }
 
   function render() {
     document.body.dataset.tab = TAB;
+    $('#fQ').placeholder = TAB === 'ai' ? '영상 제목 · 모델 · 작업자 검색' : '이름 · 연락처 · 메모 · 업체 검색';
     document.querySelectorAll('.tabs button').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === TAB)); });
     $('#pane-calendar').hidden = TAB !== 'calendar';
     $('#pane-applicants').hidden = TAB !== 'applicants';
     $('#pane-pool').hidden = TAB !== 'pool';
+    $('#pane-ai').hidden = TAB !== 'ai';
     $('#stamp').textContent = '오늘 ' + fmtD(DATA.today) + ' · 동기화 ' + (DATA.fetchedAt || '').slice(11);
     $('#alerts').innerHTML = (DATA.errors || []).map(function (e) { return '<p class="alert">' + esc(e) + '</p>'; }).join('');
     var shots = base().filter(function (r) { return r.date && SHOT.indexOf(r.status) >= 0; });
     $('#nCal').textContent = shots.filter(function (r) { return r.status === '일정 확정' && r.date >= DATA.today; }).length;
     $('#nApp').textContent = people(apps());
     $('#nPool').textContent = pool().length + live().length;
-    if (TAB === 'calendar') renderCalendarTab(shots.filter(scope)); else if (TAB === 'pool') renderPoolTab(); else renderApplicantsTab();
+    $('#nAi').textContent = (DATA.ai || []).length;
+    if (TAB === 'calendar') renderCalendarTab(shots.filter(scope)); else if (TAB === 'pool') renderPoolTab(); else if (TAB === 'ai') renderAiTab(); else renderApplicantsTab();
   }
 
   /* ---------- 탭 1: 확정 촬영 캘린더 ---------- */
@@ -641,6 +652,50 @@ header.top .brand { gap: 20px; }
       th.setAttribute('aria-sort', th.dataset.k === SORT.k ? (SORT.dir > 0 ? 'ascending' : 'descending') : 'none');
       th.onclick = function () { var k = th.dataset.k; SORT.dir = SORT.k === k ? -SORT.dir : 1; SORT.k = k; render(); };
     });
+  }
+
+  /* ---------- 탭: AI 영상 제작 (종로 시트 '힉스필드') ---------- */
+  function renderAiTab() {
+    var all = DATA.ai || [];
+    var inCenter = all.filter(function (r) { return !F.center || r.center === F.center; });
+    var aiM = inCenter.filter(function (r) { return r.aiModel; }), varM = inCenter.filter(function (r) { return r.model && !r.aiModel; });
+    var month = DATA.today.slice(0, 7);
+    var thisMonth = inCenter.filter(function (r) { return r.date.slice(0, 7) === month; });
+    var centers = [];
+    inCenter.forEach(function (r) { if (r.center && centers.indexOf(r.center) < 0) centers.push(r.center); });
+    var byC = function (l) { return centers.map(function (c) { return '<span>' + esc(c) + ' ' + by(l, 'center', c).length + '</span>'; }).join(''); };
+    $('#lede').innerHTML = 'AI로 만든 영상이 모두 <b>' + inCenter.length + '개</b>예요. 이번 달 <b>' + thisMonth.length + '개</b>, AI 모델 영상 <b>' + aiM.length +
+      '개</b>, 촬영한 모델 영상을 AI로 활용한 영상 <b>' + varM.length + '개</b>예요. 종로 시트의 힉스필드 탭을 읽어요.';
+    var tile = function (v, label, ds, l, pc) {
+      return '<button type="button" class="kpi' + (AIF.kind === v ? ' on' : '') + '" data-v="' + v + '" style="--pc:' + pc + '" aria-pressed="' + (AIF.kind === v) + '"><span class="lb">' + label + '</span><span class="ds">' + ds + '</span>' +
+        '<span class="n">' + l.length + '<small>개</small></span><span class="split">' + byC(l) + '</span></button>';
+    };
+    $('#kpis').innerHTML = tile('', '전체 AI 영상', '힉스필드 탭의 영상', inCenter, 'var(--c1)') + tile('month', (+month.slice(5)) + '월 제작', '이번 달에 만든 영상', thisMonth, 'var(--s3)') +
+      tile('ai', '🤖 AI 모델', '모델 칸이 AI인 영상', aiM, 'var(--c0)') + tile('var', '촬영 모델 활용', '모델 칸에 촬영 모델 이름이 있는 영상', varM, 'var(--c2)');
+    $('#kpis').querySelectorAll('.kpi').forEach(function (b) { b.onclick = function () { AIF.kind = AIF.kind === b.dataset.v ? '' : b.dataset.v; render(); }; });
+    var list = inCenter.filter(function (r) {
+      if (AIF.kind === 'ai' && !r.aiModel) return false;
+      if (AIF.kind === 'var' && (r.aiModel || !r.model)) return false;
+      if (AIF.kind === 'month' && r.date.slice(0, 7) !== month) return false;
+      return !F.q || [r.title, r.model, r.worker, r.note, r.center].join(' ').toLowerCase().indexOf(F.q) >= 0;
+    });
+    $('#count').textContent = list.length + '개 표시';
+    var groups = [];
+    list.forEach(function (r) { var k = r.date.slice(0, 7) || '날짜 없음'; var g = groups[groups.length - 1]; if (!g || g.k !== k) groups.push(g = { k: k, items: [] }); g.items.push(r); });
+    $('#aiSections').innerHTML = groups.length ? groups.map(function (g) {
+      var label = /^\d{4}-\d{2}$/.test(g.k) ? g.k.slice(0, 4) + '년 ' + (+g.k.slice(5)) + '월' : g.k;
+      return '<section class="card sec" style="--pc:var(--c1)"><h2><span class="ttl">' + label + '</span><span class="cnt">' + g.items.length + '</span><span class="ds">최근 만든 순</span></h2>' +
+        '<div class="tblwrap"><table><thead><tr><th>일자</th><th>센터</th><th>영상 제목</th><th>모델</th><th>작업자</th><th>비고</th></tr></thead><tbody>' +
+        g.items.map(function (r) {
+          return '<tr data-id="' + esc(r.id) + '">' +
+            '<td class="num d" data-l="일자"><b>' + esc(fmtD(r.date)) + '</b></td>' +
+            '<td data-l="센터">' + esc(r.center) + '</td>' +
+            '<td class="nm ai-t"><span class="who">' + esc(r.title) + '</span>' + (r.link ? '<span class="links"><a href="' + esc(r.link) + '" rel="noopener noreferrer">영상 보기 ↗</a></span>' : '') + '</td>' +
+            '<td data-l="모델">' + (r.aiModel ? '<span class="ch">🤖 AI 모델</span>' : esc(r.model || '—')) + '</td>' +
+            '<td data-l="작업자">' + esc(r.worker) + '</td>' +
+            '<td class="memo" data-l="비고">' + esc(r.note) + '</td></tr>';
+        }).join('') + '</tbody></table></div></section>';
+    }).join('') : '<p class="empty">조건에 맞는 영상이 없어요.</p>';
   }
 
   /* ---------- 탭 3: 자체 소싱 리스트 (송도 인스타 DM 섭외 대상) ---------- */
