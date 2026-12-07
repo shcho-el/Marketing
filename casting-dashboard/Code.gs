@@ -57,6 +57,18 @@ function getData() {
     return readCols_(tab_(CONFIG.SONGDO_REQUEST_SHEET_ID, '응답'),
       ['접수 시각', '지원 항목', '본명', '전화번호', '희망 1순위', '희망 2순위', '희망 3순위']);
   });
+  // 송도 자체 소싱 리스트 (인스타 DM 섭외 대상). 탭마다 따로 읽어요.
+  t.sdSourcing = [];
+  if (CONFIG.SONGDO_SOURCING_SHEET_ID) {
+    (CONFIG.SONGDO_SOURCING_TABS || ['자체 소싱']).forEach(function (name) {
+      read('_src', '송도 소싱 리스트 · ' + name, function () {
+        return readCols_(tab_(CONFIG.SONGDO_SOURCING_SHEET_ID, name),
+          ['인스타 아이디 또는 채널명', '인스타 아이디', '이름', '인스타 팔로워(만)', '유튜브', '인스타그램', '연락처', '비고', 'DM 바로가기', '발송 여부']);
+      });
+      t.sdSourcing.push({ tab: name, table: t._src });
+    });
+    delete t._src;
+  }
 
   t.agencies = CONFIG.AGENCIES || [];
   var board = buildBoard_(t, today);
@@ -83,21 +95,29 @@ function tab_(id, name) {
 /**
  * 필요한 열만 표시값으로 읽어 [머리줄, 행…]으로 돌려줘요.
  * 메일 원문처럼 긴 열은 건너뛰도록, 붙어 있는 열끼리 묶어서 읽어요. 없는 열은 빈 칸이에요.
+ * 머리줄은 위 5줄 중 찾는 열 이름이 가장 많이 있는 줄이에요 (1행이 비어 있는 시트도 있어서).
  */
 function readCols_(sh, names) {
   var lastRow = sh.getLastRow(), lastCol = sh.getLastColumn();
   if (lastRow < 1 || lastCol < 1) return [names];
-  var header = sh.getRange(1, 1, 1, lastCol).getDisplayValues()[0].map(function (h) { return String(h).trim(); });
+  var top = sh.getRange(1, 1, Math.min(5, lastRow), lastCol).getDisplayValues();
+  var headRow = 0, best = -1;
+  top.forEach(function (row, i) {
+    var n = row.filter(function (h) { return names.indexOf(String(h).trim()) >= 0; }).length;
+    if (n > best) { best = n; headRow = i; }
+  });
+  var header = top[headRow].map(function (h) { return String(h).trim(); });
   var cols = names.map(function (n) { return header.indexOf(n) + 1; });
   var want = cols.filter(function (c) { return c > 0; }).sort(function (a, b) { return a - b; });
   var colData = {};
-  var nRows = lastRow - 1;
+  var first = headRow + 2;
+  var nRows = lastRow - first + 1;
   if (nRows > 0) {
     for (var i = 0; i < want.length;) {
       var start = want[i], end = start;
       while (i + 1 < want.length && want[i + 1] <= end + 1) { i++; end = want[i]; }
       i++;
-      var vals = sh.getRange(2, start, nRows, end - start + 1).getDisplayValues();
+      var vals = sh.getRange(first, start, nRows, end - start + 1).getDisplayValues();
       for (var c = start; c <= end; c++) colData[c] = vals.map(function (r) { return r[c - start]; });
     }
   }

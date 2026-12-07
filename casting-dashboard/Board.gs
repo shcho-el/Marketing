@@ -56,7 +56,8 @@ function row_(o) {
     status: o.status, raw: o.raw || '', date: o.date || '', time: o.time || '',
     memo: o.memo || '', applied: o.applied || '', stage: o.stage || '', avail: o.avail || '',
     link: safeUrl_(o.link), sns: safeUrl_(o.sns), source: o.source || '',
-    channel: o.channel || '자체 지원', agency: o.agency || '', shoot: o.shoot || '',
+    channel: o.channel || '자체 지원', agency: o.agency || '', shoot: o.shoot || '', dm: safeUrl_(o.dm),
+    prospect: !!o.prospect, followers: o.followers === undefined ? '' : o.followers,
   };
 }
 
@@ -283,7 +284,61 @@ function buildSongdo_(t, today) {
     });
   });
 
-  return dedupe_(rows.map(row_));
+  return dedupe_(rows.map(row_).concat(buildSongdoSourcing_(t, rows)));
+}
+
+/** 인스타 아이디만 꺼내요 (@ 빼고). 아이디 모양이 아니면 '' */
+function igHandle_(v) {
+  v = String(v || '').trim();
+  var m = /(?:instagram\.com|ig\.me\/m)\/([A-Za-z0-9._]+)/.exec(v);
+  if (m) return m[1];
+  v = v.replace(/^@/, '');
+  return /^[A-Za-z0-9._]{2,30}$/.test(v) ? v : '';
+}
+/** 'youtube.com/…'처럼 https 없이 적힌 주소에 https를 붙여요 */
+function fixUrl_(v) {
+  v = String(v || '').trim();
+  if (/^https:\/\//.test(v)) return v;
+  return /^(www\.)?(youtube\.com|youtu\.be|instagram\.com)\//.test(v) ? 'https://' + v : '';
+}
+
+/**
+ * 송도 자체 소싱 리스트 (인스타 DM으로 섭외하는 사람들)
+ * 발송 여부 TRUE → 연락 중(DM 발송), FALSE → 검토 대기(DM 전).
+ * 이미 송도 현황·지원자에 있는 사람(같은 인스타 아이디나 같은 이름의 인플루언서)은 빼요.
+ */
+function buildSongdoSourcing_(t, songdoRows) {
+  var known = songdoRows.map(function (r) { return [r.sns, r.memo, r.name].join(' ').toLowerCase(); }).join(' ');
+  var infNames = songdoRows.filter(function (r) { return r.kind === '인플루언서'; }).map(function (r) { return normName_(r.name); });
+  var seen = {};
+  var out = [];
+  (t.sdSourcing || []).forEach(function (src) {
+    toObjects_(src.table).forEach(function (r) {
+      var handleCol = r['인스타 아이디 또는 채널명'] || r['인스타 아이디'] || '';
+      var ig = igHandle_(r['인스타그램']) || igHandle_(r['DM 바로가기']) || igHandle_(handleCol);
+      var name = r['이름'] || handleCol.trim() || ig;
+      if (!name) return;
+      var key = (ig || normName_(name)).toLowerCase();
+      if (seen[key]) return;
+      seen[key] = true;
+      if (ig && known.indexOf(ig.toLowerCase()) >= 0) return;
+      if (r['이름'] && infNames.indexOf(normName_(r['이름'])) >= 0) return;
+      var sent = isTrue_(r['발송 여부']);
+      var contact = String(r['연락처'] || '').trim();
+      out.push(row_({
+        id: 'SP' + key, branch: '송도', kind: '인플루언서', center: '', name: name,
+        phone: contact === 'DM' ? '' : contact,
+        status: sent ? '연락 중' : '검토 대기', raw: sent ? 'DM 발송' : 'DM 전',
+        memo: r['비고'],
+        avail: [ig ? '@' + ig : '', contact === 'DM' ? '연락은 DM으로' : ''].filter(String).join(' · '),
+        sns: ig ? 'https://www.instagram.com/' + ig + '/' : fixUrl_(r['인스타그램']),
+        link: fixUrl_(r['유튜브']), dm: r['DM 바로가기'],
+        source: src.tab, channel: '자체 소싱', prospect: true,
+        followers: isNaN(parseFloat(r['인스타 팔로워(만)'])) ? '' : parseFloat(r['인스타 팔로워(만)']),
+      }));
+    });
+  });
+  return out;
 }
 
 /* ---------- 합치기 ---------- */
