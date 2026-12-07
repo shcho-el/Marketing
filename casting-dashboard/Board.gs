@@ -163,6 +163,14 @@ function buildJongno_(t, today) {
     var p = picked[a['스레드ID']];
     if (pick === '선정' && p && (p['상태'] === '확정' || p['상태'] === '신청완료')) status = '일정 조율';
     if (pick === '선정' && p && p['상태']) pick = '선정 · 신청서 ' + p['상태'];
+    // 연락 중은 선정자 탭 '제출 점검'이 '마감 전' · '발송 전'인 사람만 (선정자 줄이 아직 없으면 발송 전).
+    //  '누락: 미제출'(마감까지 신청서를 안 낸 사람)은 보류, 신청서를 낸 사람(완료 · 서류 누락)은 일정 조율.
+    if (status === '연락 중') {
+      var check = String((p && p['제출 점검']) || '').trim() || '발송 전';
+      if (/^누락\s*:\s*미제출/.test(check)) status = '보류';
+      else if (check !== '마감 전' && check !== '발송 전') status = '일정 조율';
+      pick = (a['선정'] || '') + ' · ' + check;
+    }
     // 메모에 '취소'가 있으면 종로 촬영이 취소된 사람: 보류로 두고 종로 촬영 일정은 붙이지 않아요.
     var cancelled = /취소/.test(a['메모'] || '') && status !== '제외';
     if (cancelled) { status = '보류'; pick = '종로 촬영 취소'; }

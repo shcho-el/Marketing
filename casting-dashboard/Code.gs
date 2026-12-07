@@ -35,7 +35,7 @@ function getData() {
       ['수신일시', '센터', '이름', '선정', '숨김', '성별', '나이', '연락처', '필름메이커스', '메모', '스레드ID', '테스트']);
   });
   read('picked', '종로 선정자', function () {
-    return readCols_(tab_(CONFIG.JONGNO_SHEET_ID, '선정자'), ['이름', '상태', '지원서ID', '테스트']);
+    return readCols_(tab_(CONFIG.JONGNO_SHEET_ID, '선정자'), ['이름', '상태', '지원서ID', '제출 점검', '테스트']);
   });
   read('calendar', '종로 캘린더', function () {
     return readCols_(tab_(CONFIG.JONGNO_SHEET_ID, '캘린더'),
