@@ -589,41 +589,50 @@ td.d b { font-weight: 800; }
   ];
   function renderPoolTab() {
     var all = pool();
-    var going = sortRows(live().filter(function (r) {
-      return !F.q || [r.name, r.phone, r.memo, r.avail, r.source, r.center].join(' ').toLowerCase().indexOf(F.q) >= 0;
-    }));
+    var isDone = function (r) { return r.status === '촬영 완료'; };
+    var liveAll = live(), liveGo = liveAll.filter(function (r) { return !isDone(r); }), liveDone = liveAll.filter(isDone);
+    var hit = function (r) { return !F.q || [r.name, r.phone, r.memo, r.avail, r.source, r.center].join(' ').toLowerCase().indexOf(F.q) >= 0; };
+    var LIVE_GROUPS = [
+      { v: 'live', title: '섭외 진행 중', ds: '직접 섭외해서 현황판에 올라간 모델 · 인플루언서', pc: 'var(--s3)', rows: sortRows(liveGo.filter(hit)) },
+      { v: 'done', title: '섭외 · 촬영 완료', ds: '직접 섭외해서 촬영까지 마친 사람', pc: 'var(--s4)', rows: sortRows(liveDone.filter(hit)) },
+    ];
     var tabs = [];
     all.forEach(function (r) { if (tabs.indexOf(r.source) < 0) tabs.push(r.source); });
     var grp = function (l, g) { return l.filter(function (r) { return r.status === g.st; }); };
     var todo = grp(all, POOL_GROUPS[0]), sent = grp(all, POOL_GROUPS[1]);
     $('#lede').innerHTML = '송도 자체 소싱 리스트에 <b>' + all.length + '명</b>이 있어요. DM을 보낸 사람은 <b>' + sent.length + '명</b>, 아직 안 보낸 사람은 <b>' + todo.length + '명</b>이에요. ' +
-      '연락이 닿아 현황판에 올린 사람은 아래 <b>섭외 진행 중</b>으로 옮겨가요 (지금 <b>' + live().length + '명</b>).';
+      '연락이 닿아 현황판에 올린 사람은 <b>섭외 진행 중</b>(지금 <b>' + people(liveGo) + '명</b>), 촬영을 마치면 <b>섭외 · 촬영 완료</b>(<b>' + people(liveDone) + '명</b>)로 옮겨가요.';
     var bySrc = function (l) { return tabs.map(function (t) { return '<span>' + esc(t) + ' ' + by(l, 'source', t).length + '</span>'; }).join(''); };
     var tile = function (v, label, ds, l, pc) {
       return '<button type="button" class="kpi' + (POOL.dm === v ? ' on' : '') + '" data-v="' + v + '" style="--pc:' + pc + '" aria-pressed="' + (POOL.dm === v) + '"><span class="lb">' + label + '</span><span class="ds">' + ds + '</span>' +
         '<span class="n">' + l.length + '<small>명</small></span><span class="split">' + bySrc(l) + '</span></button>';
     };
     $('#kpis').innerHTML = tile('', '리스트 전체', '송도 인플루언서 리스트 시트', all, 'var(--c1)') + tile('todo', 'DM 보내기 전', '발송 여부 체크 안 됨', todo, 'var(--s0)') + tile('sent', 'DM 보냄', '발송 여부 체크됨', sent, 'var(--s1)') +
-      '<button type="button" class="kpi' + (POOL.dm === 'live' ? ' on' : '') + '" data-v="live" style="--pc:var(--s3)" aria-pressed="' + (POOL.dm === 'live') + '"><span class="lb">섭외 진행 중</span><span class="ds">현황판에 올라간 자체 소싱</span>' +
-      '<span class="n">' + people(live()) + '<small>명</small></span><span class="split">' + brSplit(people(by(live(), 'branch', '종로')), people(by(live(), 'branch', '송도'))) + '</span></button>';
+      [['live', '섭외 진행 중', '현황판에 올라간 자체 소싱', liveGo, 'var(--s3)'], ['done', '섭외 · 촬영 완료', '촬영까지 마친 자체 소싱', liveDone, 'var(--s4)']].map(function (k) {
+        return '<button type="button" class="kpi' + (POOL.dm === k[0] ? ' on' : '') + '" data-v="' + k[0] + '" style="--pc:' + k[4] + '" aria-pressed="' + (POOL.dm === k[0]) + '"><span class="lb">' + k[1] + '</span><span class="ds">' + k[2] + '</span>' +
+          '<span class="n">' + people(k[3]) + '<small>명</small></span><span class="split">' + brSplit(people(by(k[3], 'branch', '종로')), people(by(k[3], 'branch', '송도'))) + '</span></button>';
+      }).join('');
     $('#kpis').querySelectorAll('.kpi').forEach(function (b) { b.onclick = function () { POOL.dm = POOL.dm === b.dataset.v ? '' : b.dataset.v; render(); }; });
     var list = all.filter(function (r) {
       if (!F.q) return true;
       return [r.name, r.phone, r.memo, r.avail, r.source].join(' ').toLowerCase().indexOf(F.q) >= 0;
     });
-    var showLive = !POOL.dm || POOL.dm === 'live';
-    $('#count').textContent = POOL_GROUPS.filter(function (g) { return !POOL.dm || POOL.dm === g.v; }).reduce(function (n, g) { return n + grp(list, g).length; }, showLive ? going.length : 0) + '명 표시';
-    var liveSec = !showLive ? '' : '<section class="card sec" style="--pc:var(--s3)"><h2><span class="ttl">섭외 진행 중</span><span class="cnt">' + going.length + '</span><span class="ds">직접 섭외해서 현황판에 올라간 모델 · 인플루언서</span></h2>' +
-      '<div class="tblwrap"><table><thead><tr>' + head('자체 소싱') + '</tr></thead><tbody>' +
-      (going.length ? going.map(function (r) { return rowHtml(r, '자체 소싱'); }).join('') : '<tr><td colspan="8" class="empty">조건에 맞는 사람이 없어요.</td></tr>') + '</tbody></table></div></section>';
-    $('#poolSections').innerHTML = liveSec + POOL_GROUPS.filter(function (g) { return !POOL.dm || POOL.dm === g.v; }).map(function (g) {
+    var shown = function (g) { return !POOL.dm || POOL.dm === g.v; };
+    $('#count').textContent = POOL_GROUPS.filter(shown).reduce(function (n, g) { return n + grp(list, g).length; }, 0) +
+      LIVE_GROUPS.filter(shown).reduce(function (n, g) { return n + g.rows.length; }, 0) + '명 표시';
+    var liveSec = LIVE_GROUPS.filter(shown).map(function (g) {
+      return '<section class="card sec" style="--pc:' + g.pc + '"><h2><span class="ttl">' + g.title + '</span><span class="cnt">' + g.rows.length + '</span><span class="ds">' + g.ds + '</span></h2>' +
+        '<div class="tblwrap"><table><thead><tr>' + head('자체 소싱') + '</tr></thead><tbody>' +
+        (g.rows.length ? g.rows.map(function (r) { return rowHtml(r, '자체 소싱'); }).join('') : '<tr><td colspan="8" class="empty">아직 없어요.</td></tr>') + '</tbody></table></div></section>';
+    }).join('');
+    $('#poolSections').innerHTML = POOL_GROUPS.filter(function (g) { return !POOL.dm || POOL.dm === g.v; }).map(function (g) {
       var rows = sortPool(grp(list, g));
       return '<section class="card sec" style="--pc:var(--s' + stIdx(g.st) + ')"><h2><span class="ttl">' + g.title + '</span><span class="cnt">' + rows.length + '</span><span class="ds">' + g.ds + '</span></h2>' +
         '<div class="tblwrap"><table><thead><tr>' + [['name', '이름'], ['followers', '팔로워'], ['phone', '연락처'], ['source', '리스트'], ['memo', '메모'], ['', '바로가기']].map(function (p) {
           return p[0] ? '<th data-pk="' + p[0] + '" aria-sort="' + (PSORT.k === p[0] ? (PSORT.dir > 0 ? 'ascending' : 'descending') : 'none') + '">' + p[1] + '</th>' : '<th>' + p[1] + '</th>';
         }).join('') + '</tr></thead><tbody>' +
         (rows.length ? rows.map(poolRow).join('') : '<tr><td colspan="6" class="empty">조건에 맞는 사람이 없어요.</td></tr>') + '</tbody></table></div></section>';
-    }).join('');
+    }).join('') + liveSec;
     document.querySelectorAll('#poolSections th[data-k]').forEach(function (th) {
       th.setAttribute('aria-sort', th.dataset.k === SORT.k ? (SORT.dir > 0 ? 'ascending' : 'descending') : 'none');
       th.onclick = function () { var k = th.dataset.k; SORT.dir = SORT.k === k ? -SORT.dir : 1; SORT.k = k; render(); };
