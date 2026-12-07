@@ -114,7 +114,10 @@ var JONGNO_INF = {
 };
 
 /** 캘린더의 '촬영 확정'은 촬영일이 지나면 촬영 완료로 봐요 */
+var ORPHAN_ = '원본 없음';
+
 function shootStatus_(calStatus, date, today) {
+  if (calStatus === ORPHAN_) return date && date < today ? '촬영 완료' : '일정 확정';
   if (calStatus === '취소' || calStatus === '거절') return '제외';
   if (calStatus === '촬영 완료') return '촬영 완료';
   if (calStatus === '촬영 확정') return date && date < today ? '촬영 완료' : '일정 확정';
@@ -123,9 +126,15 @@ function shootStatus_(calStatus, date, today) {
 
 function buildJongno_(t, today) {
   var cal = toObjects_(t.calendar).filter(function (r) {
-    return (r['지점'] || '종로') === '종로' && r['이름'] && !/\(송도\)/.test(r['이름']) &&
-      r['일정 상태'] !== '원본 없음' && !isTrue_(r['테스트']);
+    return (r['지점'] || '종로') === '종로' && r['이름'] && !/\(송도\)/.test(r['이름']) && !isTrue_(r['테스트']);
   });
+  // '원본 없음' = 종로 현황판에서 원본 일정은 사라졌지만 입력한 내용 때문에 남은 줄.
+  // 촬영 영상 링크나 진행 단계가 있으면 실제 촬영으로 보고, 같은 사람·같은 날짜의 다른 줄이 있으면 빼요.
+  var live = cal.filter(function (r) { return r['일정 상태'] !== ORPHAN_; });
+  cal = live.concat(cal.filter(function (r) {
+    if (r['일정 상태'] !== ORPHAN_ || !(r['촬영 영상 링크'] || r['진행 단계'])) return false;
+    return !live.some(function (x) { return normName_(x['이름']) === normName_(r['이름']) && ymd_(x['일자']) === ymd_(r['일자']); });
+  }));
   var calActors = cal.filter(function (r) { return r['구분'] !== '인플루언서'; });
   var calById = {};
   cal.forEach(function (r) { calById[String(r['원본ID'] || '').split('|')[0]] = r; });

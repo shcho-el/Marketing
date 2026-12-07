@@ -39,7 +39,7 @@ function getData() {
   });
   read('calendar', '종로 캘린더', function () {
     return readCols_(tab_(CONFIG.JONGNO_SHEET_ID, '캘린더'),
-      ['지점', '구분', '이름', '센터', '일자', '시간', '일정 상태', '진행 단계', '제작 메모', '테스트', '원본ID']);
+      ['지점', '구분', '이름', '센터', '일자', '시간', '일정 상태', '진행 단계', '촬영 영상 링크', '제작 메모', '테스트', '원본ID']);
   });
   read('inf', '종로 인플루언서', function () {
     return readCols_(tab_(CONFIG.JONGNO_SHEET_ID, '인플루언서'),
