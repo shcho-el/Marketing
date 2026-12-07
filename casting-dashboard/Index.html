@@ -398,8 +398,8 @@ td.memo .av { display: block; color: var(--muted); font-size: 12px; margin-top: 
     tr.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
-  // 화면을 보고 있을 때 5분마다 새로 읽어요
-  setInterval(function () { if (document.visibilityState === 'visible') load(); }, 5 * 60 * 1000);
+  // 화면을 보고 있을 때 1분마다 새로 읽어요 (서버는 1분 동안 같은 결과를 재사용)
+  setInterval(function () { if (document.visibilityState === 'visible') load(); }, 60 * 1000);
   load();
 })();
 </script>
