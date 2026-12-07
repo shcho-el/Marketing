@@ -473,7 +473,7 @@ td.d b { font-weight: 800; }
       return '<div class="kpi" style="--pc:' + pc + '"><span class="lb">' + esc(label) + '</span><span class="ds">' + esc(ds) + '</span><span class="n">' + l.length + '<small>건</small></span>' +
         '<span class="split">' + brSplit(by(l, 'branch', '종로').length, by(l, 'branch', '송도').length) + '</span></div>';
     };
-    $('#kpis').innerHTML = tile('이번 주 촬영', '오늘부터 토요일까지', thisWeek, 'var(--s3)') + tile('다가오는 확정', '오늘 이후 일정 확정', upcoming, 'var(--s3)') +
+    $('#kpis').innerHTML = tile('이번 주 촬영', '오늘부터 토요일까지', thisWeek, 'var(--s3)') + tile('다가오는 확정 일정', '오늘 이후 일정 확정', upcoming, 'var(--s3)') +
       tile(monthLabel, '확정 + 완료' + (month === today.slice(0, 7) ? '' : ' · 달력에서 보는 달'), thisMonth, 'var(--s4)') + tile('촬영 완료 누적', '지금까지', done, 'var(--s4)');
     $('#count').textContent = list.length + '건 (확정·완료)';
     renderCal(list, today);
