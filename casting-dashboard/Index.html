@@ -249,6 +249,58 @@ td.d b { font-weight: 800; }
 .spinner { width: 30px; height: 30px; border: 3px solid var(--line); border-top-color: var(--band); border-radius: 50%; animation: spin .8s linear infinite; margin: 0 auto 12px; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+
+/* ===== 컬러 테마: 보라→파랑 그라데이션 머리띠 · 연회색 바탕 · 그림자 흰 카드 ===== */
+:root {
+  --bg: #f3f4f9; --surface: #ffffff; --alt: #f6f7fc; --fg: #1d2142; --muted: #646a8c; --line: #e7e9f2; --line-2: #d6d9e8;
+  --grad: linear-gradient(105deg, #8b5cf6 0%, #6b7cf3 50%, #4f9ef5 100%);
+  --band: var(--grad); --band-ink: #ffffff;
+  --jn: #0e9677; --sd: #e5506f;
+  --c0: #4f55e3; --c1: #8248e0; --c2: #c77300;
+  --s0: #7a809e; --s1: #d68400; --s2: #8248e0; --s3: #0e9677; --s4: #4f55e3; --s5: #93745c; --s6: #e0405f;
+  --shadow: 0 1px 2px rgba(29, 33, 66, .04), 0 6px 20px rgba(29, 33, 66, .07);
+  --radius: 16px;
+}
+:focus-visible { outline-color: #6b7cf3; }
+header.top { background: var(--grad); position: relative; overflow: hidden; }
+header.top::after { content: ""; position: absolute; right: -120px; top: -160px; width: 420px; height: 420px; border-radius: 50%; background: rgba(255,255,255,.08); pointer-events: none; }
+header.top .wrap { position: relative; z-index: 1; }
+header.top .sub { color: rgba(255,255,255,.82); }
+header.top .btn { background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.38); color: #fff; }
+header.top .btn:hover { background: rgba(255,255,255,.28); }
+.tabs button { background: rgba(255,255,255,.16); color: #fff; }
+.tabs button:hover { background: rgba(255,255,255,.28); }
+.tabs button .n { background: rgba(255,255,255,.28); color: #fff; }
+.tabs button[aria-selected="true"] { background: var(--bg); color: var(--fg); }
+.tabs button[aria-selected="true"] .n { background: var(--grad); }
+.card, .kpi, .bar { border: 0; box-shadow: var(--shadow); }
+.bar { background: var(--surface); }
+.kpi::before { display: none; }
+.kpi { padding: 18px 20px 18px; }
+button.kpi:hover { box-shadow: var(--shadow), inset 0 0 0 2px color-mix(in srgb, var(--pc) 40%, transparent); }
+.kpi.on { box-shadow: var(--shadow), inset 0 0 0 2px var(--pc); }
+/* 캘린더 탭 첫 숫자 카드: 그라데이션 강조 */
+body[data-tab="calendar"] .kpi:first-child { background: var(--grad); color: #fff; }
+body[data-tab="calendar"] .kpi:first-child .ds, body[data-tab="calendar"] .kpi:first-child .n small, body[data-tab="calendar"] .kpi:first-child .split span { color: rgba(255,255,255,.85); }
+body[data-tab="calendar"] .kpi:first-child .n { color: #fff; }
+body[data-tab="calendar"] .kpi:first-child .split span[data-b]::before { box-shadow: 0 0 0 2px rgba(255,255,255,.9); }
+.seg { border: 1px solid var(--line-2); border-radius: 10px; }
+.seg button.on { background: var(--grad); color: #fff; }
+.bar select, .bar input[type=search] { border-radius: 10px; }
+.stline button { border-color: var(--line-2); box-shadow: 0 1px 2px rgba(29,33,66,.04); }
+.cal { border-color: var(--line); border-radius: 12px; overflow: hidden; }
+.dow { background: var(--alt); color: var(--muted); }
+.chip { border-radius: 8px; box-shadow: 0 1px 2px rgba(29,33,66,.12); }
+.chip.done { box-shadow: inset 0 0 0 1px var(--line-2), inset 3px 0 0 var(--bc); }
+.day.today { background: #f0efff !important; }
+.day.today .num { background: var(--grad); }
+.sec > h2 { border-bottom-width: 0; box-shadow: inset 0 -2px 0 var(--pc); }
+.sec > h2 .cnt { background: var(--pc); }
+th { background: var(--surface); }
+tbody tr:nth-child(even) td { background: #fafbfe; }
+tbody tr:hover td { background: #f1f0ff; }
+.up .dh { background: var(--alt); }
+.spinner { border-top-color: #6b7cf3; }
 </style>
 </head>
 <body data-tab="calendar">
