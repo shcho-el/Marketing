@@ -346,6 +346,7 @@ header.top .brand { gap: 20px; }
     <label class="chk t2 np na"><input type="checkbox" id="fOff">보류·제외 포함</label>
     <span class="sp"></span>
     <span class="count" id="count"></span>
+    <button type="button" class="btn xl t2 na" id="btnXlsx" title="지금 화면에 보이는 목록(필터 적용)을 엑셀 파일로 받아요">엑셀 다운로드</button>
   </div>
 
   <div id="pane-calendar" role="tabpanel" aria-labelledby="tab-calendar">
@@ -400,6 +401,8 @@ header.top .brand { gap: 20px; }
   var TABS = ['calendar', 'applicants', 'ai', 'pool'];
   var POOL = { dm: '' };
   var AIF = { kind: '' };
+  /** 엑셀 다운로드할 목록 (탭을 그릴 때마다 지금 보이는 목록으로 바꿔요) */
+  var EXPORT = null;
   var PSORT = { k: 'followers', dir: -1 };
   /** 지원자·촬영 (소싱 리스트 후보 빼고) */
   var base = function () { return DATA.rows.filter(function (r) { return !r.prospect; }); };
@@ -468,6 +471,7 @@ header.top .brand { gap: 20px; }
     $('#fQ').oninput = function () { F.q = this.value.trim().toLowerCase(); render(); };
     $('#fOff').onchange = function () { F.off = this.checked; render(); };
     $('#btnRefresh').onclick = function () { load('refreshData'); };
+    $('#btnXlsx').onclick = function () { if (EXPORT) downloadXlsx(EXPORT); };
     $('#prevM').onclick = function () { moveMonth(-1); };
     $('#nextM').onclick = function () { moveMonth(1); };
     $('#todayM').onclick = function () { var t = parse(DATA.today); VIEW.y = t.getFullYear(); VIEW.m = t.getMonth(); render(); };
@@ -641,6 +645,14 @@ header.top .brand { gap: 20px; }
     $('#count').textContent = list.length + '건 표시';
 
     var chans = F.ch ? [F.ch] : APP_CH;
+    EXPORT = {
+      file: '지원자', sheet: '지원자',
+      head: ['섭외 경로', '지점', '상태', '원래 상태', '이름', '구분', '센터', '촬영일', '시간', '나이', '성별', '연락처', '지원일', '출처', '업체', '메모', '가능 일정', '종로 촬영', '자료', 'SNS'],
+      rows: [].concat.apply([], chans.map(function (c) { return sortRows(by(list, 'channel', c)); })).map(function (r) {
+        return [r.channel, r.branch, r.status, [r.raw, r.stage].filter(String).join(' · '), r.name, r.kind, String(r.center || '').split('+').join(' · '), r.date, r.time,
+          r.age === '' ? '' : Number(r.age), r.gender, r.phone, r.applied, r.source, r.agency, r.memo, r.avail, shootUrl(r), r.link, r.sns];
+      }),
+    };
     $('#sections').innerHTML = chans.map(function (c) {
       var rows = sortRows(by(list, 'channel', c)), info = CH_INFO[c] || { title: c, ds: '' };
       return '<section class="card sec" data-ch="' + esc(c) + '"><h2><span class="ttl">' + esc(info.title) + '</span><span class="cnt">' + rows.length + '</span><span class="ds">' + esc(info.ds) + '</span></h2>' +
@@ -741,6 +753,16 @@ header.top .brand { gap: 20px; }
         '<div class="tblwrap"><table><thead><tr>' + head('자체 소싱') + '</tr></thead><tbody>' +
         (g.rows.length ? g.rows.map(function (r) { return rowHtml(r, '자체 소싱'); }).join('') : '<tr><td colspan="8" class="empty">아직 없어요.</td></tr>') + '</tbody></table></div></section>';
     }).join('');
+    var pHead = function (g, r) {
+      return [g, r.branch, r.status, r.name, r.kind, r.center, r.date, r.time, r.followers === '' || r.followers == null ? '' : r.followers, r.phone, r.source, r.memo, r.avail, r.sns, r.dm, r.link];
+    };
+    EXPORT = {
+      file: '자체소싱_리스트', sheet: '자체 소싱',
+      head: ['묶음', '지점', '상태', '이름', '구분', '센터', '촬영일', '시간', '팔로워(만)', '연락처', '리스트 · 출처', '메모', '인스타 · 연락 방법', '인스타', 'DM', '유튜브 · 자료'],
+      rows: [].concat(
+        [].concat.apply([], POOL_GROUPS.filter(shown).map(function (g) { return sortPool(grp(list, g)).map(function (r) { return pHead(g.title, r); }); })),
+        [].concat.apply([], LIVE_GROUPS.filter(shown).map(function (g) { return g.rows.map(function (r) { return pHead(g.title, r); }); }))),
+    };
     $('#poolSections').innerHTML = POOL_GROUPS.filter(function (g) { return !POOL.dm || POOL.dm === g.v; }).map(function (g) {
       var rows = sortPool(grp(list, g));
       return '<section class="card sec" style="--pc:var(--s' + stIdx(g.st) + ')"><h2><span class="ttl">' + g.title + '</span><span class="cnt">' + rows.length + '</span><span class="ds">' + g.ds + '</span></h2>' +
@@ -819,6 +841,67 @@ header.top .brand { gap: 20px; }
       '<td class="num" data-l="연락처">' + esc(r.phone) + '</td>' +
       '<td class="num" data-l="' + c8[1] + '">' + esc(v8) + '</td>' +
       '<td class="memo" data-l="메모">' + memo + '</td></tr>';
+  }
+
+  /* ---------- 엑셀(.xlsx) 만들기: 외부 라이브러리 없이 압축 안 한 zip으로 ---------- */
+  function downloadXlsx(x) {
+    var xe = function (v) { return String(v == null ? '' : v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var col = function (i) { var s = ''; i++; while (i > 0) { var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+    var cell = function (v, ref, st) {
+      if (typeof v === 'number' && isFinite(v)) return '<c r="' + ref + '"' + (st ? ' s="' + st + '"' : '') + '><v>' + v + '</v></c>';
+      if (v === '' || v == null) return '';
+      return '<c r="' + ref + '" t="inlineStr"' + (st ? ' s="' + st + '"' : '') + '><is><t xml:space="preserve">' + xe(v) + '</t></is></c>';
+    };
+    var all = [x.head].concat(x.rows);
+    var widths = x.head.map(function (h, i) {
+      var w = all.reduce(function (m, r) { var len = String(r[i] == null ? '' : r[i]).split('\n')[0].length; return Math.max(m, len); }, 4);
+      return Math.min(60, Math.max(8, Math.round(w * 1.6)));
+    });
+    var last = col(x.head.length - 1) + all.length;
+    var sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
+      '<cols>' + widths.map(function (w, i) { return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>'; }).join('') + '</cols><sheetData>' +
+      all.map(function (r, ri) { return '<row r="' + (ri + 1) + '">' + r.map(function (v, ci) { return cell(v, col(ci) + (ri + 1), ri === 0 ? 1 : 0); }).join('') + '</row>'; }).join('') +
+      '</sheetData><autoFilter ref="A1:' + last + '"/></worksheet>';
+    var files = [
+      ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+      ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+      ['xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="' + xe(x.sheet) + '" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">\'' + xe(x.sheet) + '\'!$A$1:$' + col(x.head.length - 1) + '$' + all.length + '</definedName></definedNames></workbook>'],
+      ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+      ['xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="맑은 고딕"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="맑은 고딕"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF6B7CF3"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
+      ['xl/worksheets/sheet1.xml', sheet],
+    ];
+    var blob = new Blob([zipStore(files)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = x.file + '_' + DATA.today.replace(/-/g, '') + '.xlsx';
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  function zipStore(files) {
+    var enc = new TextEncoder(), parts = [], central = [], offset = 0;
+    var crcT = []; for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; crcT[n] = c >>> 0; }
+    var crc32 = function (b) { var c = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) c = crcT[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+    var d = new Date(), dt = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate(), tm = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+    var hdr = function (size) { var b = new DataView(new ArrayBuffer(size)); return b; };
+    files.forEach(function (f) {
+      var name = enc.encode(f[0]), data = enc.encode(f[1]), crc = crc32(data);
+      var h = hdr(30);
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+      h.setUint16(10, tm, true); h.setUint16(12, dt, true); h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true);
+      h.setUint16(26, name.length, true); h.setUint16(28, 0, true);
+      parts.push(new Uint8Array(h.buffer), name, data);
+      var c = hdr(46);
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true);
+      c.setUint16(12, tm, true); c.setUint16(14, dt, true); c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true);
+      c.setUint16(28, name.length, true); c.setUint32(42, offset, true);
+      central.push(new Uint8Array(c.buffer), name);
+      offset += 30 + name.length + data.length;
+    });
+    var cdSize = central.reduce(function (n, b) { return n + b.length; }, 0);
+    var e = hdr(22);
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cdSize, true); e.setUint32(16, offset, true);
+    return new Blob(parts.concat(central, [new Uint8Array(e.buffer)]));
   }
 
   // 화면을 보고 있을 때 1분마다 새로 읽어요 (서버는 1분 동안 같은 결과를 재사용)
