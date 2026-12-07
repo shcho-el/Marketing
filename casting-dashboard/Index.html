@@ -301,6 +301,14 @@ tbody tr:nth-child(even) td { background: #fafbfe; }
 tbody tr:hover td { background: #f1f0ff; }
 .up .dh { background: var(--alt); }
 .spinner { border-top-color: #6b7cf3; }
+
+/* 머리띠 여유 */
+header.top .wrap { padding-top: 64px; row-gap: 14px; }
+header.top h1 { font-size: clamp(26px, 3.2vw, 36px); }
+header.top .sub { margin-top: 8px; font-size: 15px; }
+header.top .brand { gap: 20px; }
+.tabs { margin-top: 32px; }
+@media (max-width: 700px) { header.top .wrap { padding-top: 40px; } .tabs { margin-top: 22px; } header.top .brand { gap: 12px; } }
 </style>
 </head>
 <body data-tab="calendar">
