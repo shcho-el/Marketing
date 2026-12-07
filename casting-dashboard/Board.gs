@@ -173,6 +173,35 @@ function buildJongno_(t, today) {
     r.raw = c['일정 상태'] + (r.raw && r.raw !== '미검토' ? ' · ' + r.raw : '');
   });
 
+  // 지원한 센터와 다른 센터로 촬영이 잡힌 지원자 (예: 두피 지원 → 발톱 촬영)
+  // 같은 이름의 지원서가 있으면 그 사람의 촬영으로 이어요.
+  //  - 아직 촬영이 없는 지원서(제외 아님)가 있으면 그 줄에 붙이고 센터를 촬영 센터로 바꿔요.
+  //  - 이미 다른 촬영이 있거나 기촬영·미선정 같은 지원서뿐이면, 같은 사람의 촬영 줄을 하나 더 만들어요.
+  var applicants = rows.slice();
+  var leftover = calActors.filter(function (c) { return usedCal.indexOf(c) < 0; })
+    .sort(function (a, b) { return ymd_(a['일자']).localeCompare(ymd_(b['일자'])); });
+  leftover.forEach(function (c) {
+    var n = normName_(c['이름']);
+    var cands = applicants.filter(function (r) { return normName_(r.name) === n; })
+      .sort(function (a, b) { return STATUS_RANK[b.status] - STATUS_RANK[a.status]; });
+    if (!cands.length) return;
+    usedCal.push(c);
+    var date = ymd_(c['일자']), center = centerName_(c['센터']);
+    var free = cands.filter(function (r) { return r.status !== '제외' && !r.date; })[0];
+    var base = free || cands[0];
+    var note = base.center && base.center !== center ? '지원 센터 ' + base.center : '';
+    var target = free || {
+      id: base.id + '-' + (shootId_(c) || date), branch: '종로', kind: '모델', name: base.name, gender: base.gender, age: base.age,
+      phone: base.phone, memo: base.memo, applied: base.applied, link: base.link, channel: '자체 지원',
+      source: '지원서 · 추가 촬영', raw: '',
+    };
+    target.center = center;
+    target.date = date; target.time = hm_(c['시간']); target.stage = c['진행 단계']; target.shoot = shootId_(c);
+    target.status = shootStatus_(c['일정 상태'], date, today);
+    target.raw = [c['일정 상태'], note, target.raw && target.raw !== '미검토' ? target.raw : ''].filter(String).join(' · ');
+    if (!free) rows.push(target);
+  });
+
   // 지원서 없이 촬영 슬롯에만 있는 모델
   calActors.filter(function (c) { return usedCal.indexOf(c) < 0; }).forEach(function (c) {
     var date = ymd_(c['일자']);
