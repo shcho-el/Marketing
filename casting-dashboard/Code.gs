@@ -13,7 +13,7 @@ var CACHE_SECONDS = 60;
 
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('Index')
-    .setTitle('모델·인플루언서 통합 현황')
+    .setTitle('오블리브 모델 인플루언서 통합 대시보드')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
