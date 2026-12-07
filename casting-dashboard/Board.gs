@@ -218,7 +218,7 @@ function buildJongno_(t, today) {
       id: 'JC' + (c['원본ID'] || c['이름'] + date), branch: '종로', kind: '모델', center: centerName_(c['센터']),
       name: c['이름'], status: shootStatus_(c['일정 상태'], date, today), raw: c['일정 상태'],
       date: date, time: hm_(c['시간']), stage: c['진행 단계'], memo: c['제작 메모'], source: '촬영 슬롯 (지원서 없음)',
-      channel: '자체 소싱', shoot: shootId_(c),
+      channel: '자체 지원', shoot: shootId_(c),
     });
   });
 
