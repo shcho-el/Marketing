@@ -56,7 +56,7 @@ function row_(o) {
     status: o.status, raw: o.raw || '', date: o.date || '', time: o.time || '',
     memo: o.memo || '', applied: o.applied || '', stage: o.stage || '', avail: o.avail || '',
     link: safeUrl_(o.link), sns: safeUrl_(o.sns), source: o.source || '',
-    channel: o.channel || '자체 지원', agency: o.agency || '',
+    channel: o.channel || '자체 지원', agency: o.agency || '', shoot: o.shoot || '',
   };
 }
 
@@ -93,6 +93,12 @@ function dedupe_(rows) {
 }
 
 /* ---------- 종로 ---------- */
+
+/** 종로 현황판의 촬영 바로가기 값 (캘린더 원본ID의 '|' 앞부분, 예: S1b60f990e3) */
+function shootId_(c) {
+  var v = String(c && c['원본ID'] || '').split('|')[0].trim();
+  return /^[A-Za-z0-9_-]+$/.test(v) ? v : '';
+}
 
 var JONGNO_PICK = {
   '': '검토 대기', '검토': '검토 대기',
@@ -161,7 +167,7 @@ function buildJongno_(t, today) {
     if (r.status === '제외') return;
     var c = findCal(r.name, r.center);
     if (!c) return;
-    r.date = ymd_(c['일자']); r.time = hm_(c['시간']); r.stage = c['진행 단계'];
+    r.date = ymd_(c['일자']); r.time = hm_(c['시간']); r.stage = c['진행 단계']; r.shoot = shootId_(c);
     r.status = shootStatus_(c['일정 상태'], r.date, today);
     r.raw = c['일정 상태'] + (r.raw && r.raw !== '미검토' ? ' · ' + r.raw : '');
   });
@@ -173,7 +179,7 @@ function buildJongno_(t, today) {
       id: 'JC' + (c['원본ID'] || c['이름'] + date), branch: '종로', kind: '모델', center: centerName_(c['센터']),
       name: c['이름'], status: shootStatus_(c['일정 상태'], date, today), raw: c['일정 상태'],
       date: date, time: hm_(c['시간']), stage: c['진행 단계'], memo: c['제작 메모'], source: '촬영 슬롯 (지원서 없음)',
-      channel: '자체 소싱',
+      channel: '자체 소싱', shoot: shootId_(c),
     });
   });
 
@@ -186,7 +192,7 @@ function buildJongno_(t, today) {
     rows.push({
       id: 'JI' + (r['고유ID'] || r['인플루언서명']), branch: '종로', kind: '인플루언서', center: centerName_(r['센터']),
       name: r['인플루언서명'], phone: r['연락처'], status: status, raw: st, date: date, time: hm_(r['시간']),
-      memo: r['메모'], stage: c ? c['진행 단계'] : '',
+      memo: r['메모'], stage: c ? c['진행 단계'] : '', shoot: c ? shootId_(c) : '',
       sns: /^https:\/\//.test(r['인스타']) ? r['인스타'] : (r['인스타'] ? 'https://www.instagram.com/' + r['인스타'].replace(/^@/, '') + '/' : ''),
       link: r['프로필 링크'], source: '인플루언서 탭',
       channel: r['업체'] ? '외주 소싱' : '자체 소싱', agency: r['업체'],

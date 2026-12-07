@@ -546,8 +546,15 @@ td.d b { font-weight: 800; }
     });
   }
 
+  /** 종로 현황판에서 이 사람의 촬영을 바로 여는 주소 */
+  function shootUrl(r) {
+    var base = (DATA.links || {}).jongno || '';
+    if (r.branch !== '종로' || !r.shoot || !/^https:\/\//.test(base)) return '';
+    return base + (base.indexOf('?') >= 0 ? '&' : '?') + 'shoot=' + encodeURIComponent(r.shoot);
+  }
+
   function rowHtml(r, c) {
-    var links = [['자료', r.link], ['SNS', r.sns]].filter(function (p) { return /^https:\/\//.test(p[1] || ''); })
+    var links = [['종로 촬영', shootUrl(r)], ['자료', r.link], ['SNS', r.sns]].filter(function (p) { return /^https:\/\//.test(p[1] || ''); })
       .map(function (p) { return '<a href="' + esc(p[1]) + '" rel="noopener noreferrer">' + p[0] + ' ↗</a>'; }).join('');
     var sub = [r.raw && r.raw !== r.status ? r.raw : '', r.stage].filter(String).join(' · ');
     var c8 = col8(c), v8 = c === '외주 소싱' ? (r.agency || '업체 미기재') : r[c8[0]];
