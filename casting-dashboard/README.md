@@ -39,6 +39,7 @@
 
 - 글꼴은 팀 Pretendard 파일(`fonts/`)을 써요. Apps Script에는 글꼴 파일을 올릴 수 없어서,
   화면이 이 저장소의 고정된 커밋에서 jsDelivr로 불러와요 (저장소가 공개라서 돼요).
+- 푸터에 Obliv Clinic 로고가 들어 있어요 (Index.html 안에 이미지로 넣어서 따로 올릴 파일이 없어요).
 - 제목 앞 로고는 `Config.gs`의 `LOGO_URL`에 이미지 주소(https)를 넣으면 보여요. 비워 두면 숨어요.
 
 ## 읽는 곳
