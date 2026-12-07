@@ -417,7 +417,9 @@ td.d b { font-weight: 800; }
   function renderCalendarTab(list) {
     var today = DATA.today, t = parse(today);
     var weekEnd = ymd(new Date(t.getFullYear(), t.getMonth(), t.getDate() + (6 - t.getDay())));
-    var month = today.slice(0, 7);
+    // 달력에서 보고 있는 달 (‹ › 로 넘기면 같이 바뀌어요)
+    var month = VIEW.y + '-' + pad(VIEW.m + 1);
+    var monthLabel = (VIEW.y !== t.getFullYear() ? VIEW.y + '년 ' : '') + (VIEW.m + 1) + '월 촬영';
     var upcoming = list.filter(function (r) { return r.status === '일정 확정' && r.date >= today; }).sort(bySort);
     var thisWeek = upcoming.filter(function (r) { return r.date <= weekEnd; });
     var thisMonth = list.filter(function (r) { return r.date.slice(0, 7) === month; });
@@ -430,7 +432,7 @@ td.d b { font-weight: 800; }
         '<span class="split">' + brSplit(by(l, 'branch', '종로').length, by(l, 'branch', '송도').length) + '</span></div>';
     };
     $('#kpis').innerHTML = tile('이번 주 촬영', '오늘부터 토요일까지', thisWeek, 'var(--s3)') + tile('다가오는 확정', '오늘 이후 일정 확정', upcoming, 'var(--s3)') +
-      tile((t.getMonth() + 1) + '월 촬영', '확정 + 완료', thisMonth, 'var(--s4)') + tile('촬영 완료 누적', '지금까지', done, 'var(--s4)');
+      tile(monthLabel, '확정 + 완료' + (month === today.slice(0, 7) ? '' : ' · 달력에서 보는 달'), thisMonth, 'var(--s4)') + tile('촬영 완료 누적', '지금까지', done, 'var(--s4)');
     $('#count').textContent = list.length + '건 (확정·완료)';
     renderCal(list, today);
     $('#upCount').textContent = upcoming.length + '건';
