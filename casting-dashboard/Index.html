@@ -23,7 +23,7 @@
   color-scheme: light;
   --bg: #ffffff; --surface: #ffffff; --alt: #f5f7fa; --fg: #10223a; --muted: #55637a; --line: #dbe2ea; --line-2: #c5cfdb;
   --band: #4fb3e8; --band-ink: #0b1a2e;
-  --jn: #12805c; --sd: #d4572b; --inf: #b0306f; --inf-soft: #fbe4ef;
+  --jn: #12805c; --sd: #d4572b;
   --c0: #2563b8; --c1: #7a4cc2; --c2: #b06a00;
   --s0: #6b7280; --s1: #c27c0e; --s2: #6d55c4; --s3: #12805c; --s4: #2563b8; --s5: #8a6d55; --s6: #c0364f;
   --radius: 12px;
@@ -73,8 +73,10 @@ button.kpi:hover { border-color: var(--pc); }
 .kpi .n { font-size: clamp(34px, 4vw, 44px); font-weight: 800; line-height: 1.1; margin-top: 4px; font-variant-numeric: tabular-nums; color: var(--pc); letter-spacing: -.02em; }
 .kpi .n small { font-size: 16px; font-weight: 700; color: var(--muted); margin-left: 3px; }
 .kpi .split { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
-.kpi .split span { font-size: 13px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: var(--alt); border: 1px solid var(--line); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.kpi .split span[data-b]::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; background: var(--jn); }
+.kpi .split { gap: 4px 14px; }
+.kpi .split span { font-size: 13.5px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.kpi .split span[data-b] { color: var(--fg); }
+.kpi .split span[data-b]::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; background: var(--jn); vertical-align: 1px; }
 .kpi .split span[data-b="송도"]::before { background: var(--sd); }
 .kpi[data-ch="자체 지원"], .sec[data-ch="자체 지원"] { --pc: var(--c0); }
 .kpi[data-ch="자체 소싱"], .sec[data-ch="자체 소싱"] { --pc: var(--c1); }
@@ -129,7 +131,11 @@ body[data-tab="pool"] .np { display: none !important; }
 .chip { --bc: var(--jn); display: block; width: 100%; border: 0; text-align: left; font-size: 13px; line-height: 1.3; padding: 4px 7px; border-radius: 6px; background: var(--bc); color: #fff; cursor: pointer; font-weight: 600; overflow-wrap: anywhere; }
 .chip[data-b="송도"] { --bc: var(--sd); }
 .chip:hover { filter: brightness(1.1); }
-.chip.done { background: color-mix(in srgb, var(--bc) 14%, #fff); color: color-mix(in srgb, var(--bc) 75%, #000); box-shadow: inset 3px 0 0 var(--bc); }
+.chip.done { background: var(--surface); color: var(--muted); box-shadow: inset 0 0 0 1px var(--line-2), inset 3px 0 0 var(--bc); font-weight: 500; }
+.chip.done:hover { filter: none; background: var(--alt); }
+.chip .ok { display: inline-grid; place-items: center; width: 15px; height: 15px; margin-right: 4px; border-radius: 50%; background: var(--bc); color: #fff; font-size: 10px; font-weight: 800; line-height: 1; vertical-align: 0; }
+.chip.done b { color: var(--muted); }
+.day.past:not(.out) { background: #fbfbfc; }
 .chip b { font-weight: 800; font-variant-numeric: tabular-nums; margin-right: 3px; }
 .chip .ct { display: block; font-size: 11.5px; font-weight: 500; opacity: .9; }
 
@@ -148,13 +154,14 @@ body[data-tab="pool"] .np { display: none !important; }
 .empty { padding: 28px 16px; text-align: center; color: var(--muted); font-size: 14px; }
 
 /* 꼬리표 */
-.tag { display: inline-block; font-size: 12px; font-weight: 800; line-height: 1; padding: 4px 7px; border-radius: 5px; white-space: nowrap; }
-.tag.br { color: #fff; background: var(--jn); }
-.tag.br[data-b="송도"] { background: var(--sd); }
-.tag.inf { color: var(--inf); background: var(--inf-soft); }
-.tag.ctr { background: var(--alt); border: 1px solid var(--line-2); font-weight: 700; }
-.tag.ch { --pc: var(--c0); color: var(--pc); background: color-mix(in srgb, var(--pc) 10%, #fff); border: 1px solid color-mix(in srgb, var(--pc) 45%, #fff); }
-.tag.ch[data-ch="자체 소싱"] { --pc: var(--c1); } .tag.ch[data-ch="외주 소싱"] { --pc: var(--c2); }
+/* 표기 규칙: 상태만 알약(.pill). 지점은 색 점 + 글자, 인플루언서는 ⭐, 센터·경로·업체는 회색 글자 */
+.br { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; white-space: nowrap; color: var(--jn); }
+.br::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: currentColor; flex: none; }
+.br[data-b="송도"] { color: var(--sd); }
+.star { font-size: .9em; margin-left: 3px; }
+.sub { color: var(--muted); font-weight: 500; }
+.ch { font-weight: 700; color: var(--c0); }
+.ch[data-ch="자체 소싱"] { color: var(--c1); } .ch[data-ch="외주 소싱"] { color: var(--c2); }
 .pill { --pc: var(--s0); display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 800; white-space: nowrap; color: color-mix(in srgb, var(--pc) 85%, #000); background: color-mix(in srgb, var(--pc) 14%, #fff); border: 1px solid color-mix(in srgb, var(--pc) 35%, #fff); }
 .pill::before, .stline button::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--pc); flex: none; }
 [data-st="0"] { --pc: var(--s0); } [data-st="1"] { --pc: var(--s1); } [data-st="2"] { --pc: var(--s2); } [data-st="3"] { --pc: var(--s3); }
@@ -184,8 +191,9 @@ td.memo { min-width: 220px; max-width: 380px; white-space: pre-wrap; overflow-wr
 td.memo .av { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
 td.d b { font-weight: 800; }
 .links { display: flex; flex-wrap: wrap; gap: 6px; }
-.links a { font-size: 13px; font-weight: 700; text-decoration: none; padding: 3px 10px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line-2); white-space: nowrap; }
-.links a:hover { border-color: var(--c0); color: var(--c0); }
+.links { gap: 4px 12px; }
+.links a { font-size: 13.5px; font-weight: 700; color: var(--c0); text-decoration: none; white-space: nowrap; }
+.links a:hover { text-decoration: underline; }
 
 @media (max-width: 1100px) { .grid2 { grid-template-columns: 1fr; } .grid2 > :last-child { order: -1; } .up { max-height: none; } }
 @media (max-width: 700px) {
@@ -203,6 +211,7 @@ td.d b { font-weight: 800; }
   .day .num { width: 22px; height: 22px; font-size: 12.5px; }
   .chip { font-size: 11px; padding: 2px 4px; }
   .chip b, .chip .ct { display: none; }
+  .chip .ok { width: 12px; height: 12px; font-size: 8px; margin-right: 2px; }
   .cal { margin: 8px 8px 12px; }
   .calbar { padding: 12px 10px 0; }
   /* 표 → 카드 */
@@ -277,7 +286,7 @@ td.d b { font-weight: 800; }
           <button type="button" class="btn" id="nextM" aria-label="다음 달">›</button>
           <button type="button" class="btn" id="todayM">오늘</button>
           <span class="sp"></span>
-          <span class="legend"><span><i style="background:var(--jn)"></i>종로</span><span><i style="background:var(--sd)"></i>송도</span><span><i style="background:#fff;box-shadow:inset 3px 0 0 var(--muted),inset 0 0 0 1px var(--line-2)"></i>촬영 완료</span><span>★ 인플루언서</span></span>
+          <span class="legend"><span><i style="background:var(--jn)"></i>종로</span><span><i style="background:var(--sd)"></i>송도</span><span><i style="background:var(--muted)"></i>색 채움 = 촬영 예정</span><span><span class="chip done" style="display:inline;width:auto;padding:1px 6px;cursor:default"><span class="ok">✓</span>촬영 완료</span></span><span>⭐ 인플루언서</span></span>
         </div>
         <div class="cal" id="cal"></div>
       </section>
@@ -333,6 +342,7 @@ td.d b { font-weight: 800; }
     var s = {}; list.forEach(function (r) { s[r.branch + '|' + (digits(r.phone) || r.name.replace(/\(.*?\)|\s/g, ''))] = 1; }); return Object.keys(s).length;
   };
   var bySort = function (a, b) { return (a.date + (a.time || '99')).localeCompare(b.date + (b.time || '99')); };
+  var star = function (r) { return r.kind === '인플루언서' ? '<span class="star" title="인플루언서" aria-label="인플루언서">⭐</span>' : ''; };
   var brSplit = function (n1, n2) { return '<span data-b="종로">종로 ' + n1 + '</span><span data-b="송도">송도 ' + n2 + '</span>'; };
 
   function api(fn) {
@@ -461,9 +471,9 @@ td.d b { font-weight: 800; }
       return '<div class="dh">' + esc(fmtD(g.date)) + (dd ? '<span class="dd' + (dd === '오늘' || dd === '내일' || dd === 'D-2' ? ' soon' : '') + '">' + dd + '</span>' : '') + '<span class="k">' + g.items.length + '건</span></div>' +
         g.items.map(function (r) {
           return '<div class="it" role="button" tabindex="0" data-id="' + esc(r.id) + '"><span class="tm' + (r.time ? '' : ' none') + '">' + esc(r.time || '시간 미정') + '</span>' +
-            '<span class="who"><span class="tag br" data-b="' + esc(r.branch) + '">' + esc(r.branch) + '</span>' + esc(r.name) +
-            (r.kind === '인플루언서' ? '<span class="tag inf">인플루언서</span>' : '') + '</span>' +
-            '<span class="meta"><span class="tag ch" data-ch="' + esc(r.channel) + '">' + esc(r.channel) + '</span> ' + esc([r.center, r.agency, r.phone].filter(String).join(' · ')) + '</span></div>';
+            '<span class="who">' + esc(r.name) + star(r) + '</span>' +
+            '<span class="meta"><span class="br" data-b="' + esc(r.branch) + '">' + esc(r.branch) + '</span> · ' + esc(r.center) + ' · <span class="ch" data-ch="' + esc(r.channel) + '">' + esc(r.channel) + '</span>' +
+            esc([r.agency, r.phone].filter(String).map(function (x) { return ' · ' + x; }).join('')) + '</span></div>';
         }).join('');
     }).join('') : '<p class="empty">앞으로 확정된 촬영이 없어요.</p>';
     $('#upcoming').querySelectorAll('.it').forEach(function (li) {
@@ -485,11 +495,11 @@ td.d b { font-weight: 800; }
       var d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + k);
       var key = ymd(d), wd = d.getDay();
       var items = (ev[key] || []).sort(bySort);
-      h += '<div class="day' + (d.getMonth() !== VIEW.m ? ' out' : '') + (wd === 0 || wd === 6 ? ' we' : '') + (key === today ? ' today' : '') + '"><span class="num">' + d.getDate() + '</span>' +
+      h += '<div class="day' + (d.getMonth() !== VIEW.m ? ' out' : '') + (wd === 0 || wd === 6 ? ' we' : '') + (key === today ? ' today' : '') + (key < today ? ' past' : '') + '"><span class="num">' + d.getDate() + '</span>' +
         items.map(function (r) {
           return '<button type="button" class="chip' + (r.status === '촬영 완료' ? ' done' : '') + '" data-b="' + esc(r.branch) + '" data-id="' + esc(r.id) + '" title="' +
             esc(r.branch + ' · ' + r.status + ' · ' + (r.time || '') + ' ' + r.name + ' · ' + r.center + ' · ' + r.channel + (r.agency ? ' (' + r.agency + ')' : '')) + '">' +
-            (r.time ? '<b>' + esc(r.time) + '</b>' : '') + esc(r.name) + (r.kind === '인플루언서' ? ' ★' : '') + '<span class="ct">' + esc(r.center) + '</span></button>';
+            (r.status === '촬영 완료' ? '<span class="ok" aria-label="촬영 완료">✓</span>' : '') + (r.time ? '<b>' + esc(r.time) + '</b>' : '') + esc(r.name) + (r.kind === '인플루언서' ? ' ⭐' : '') + '<span class="ct">' + esc(r.center) + '</span></button>';
         }).join('') + '</div>';
     }
     $('#cal').innerHTML = h;
@@ -519,7 +529,7 @@ td.d b { font-weight: 800; }
 
     $('#kpis').innerHTML = CH.map(function (c) {
       var l = chOf(c), info = CH_INFO[c] || { title: c, ds: '' };
-      var extra = c === '자체 소싱' ? '<span>모델 ' + people(by(l, 'kind', '모델')) + '</span><span>인플루언서 ' + people(by(l, 'kind', '인플루언서')) + '</span>'
+      var extra = c === '자체 소싱' ? '<span>모델 ' + people(by(l, 'kind', '모델')) + '</span><span>⭐ 인플루언서 ' + people(by(l, 'kind', '인플루언서')) + '</span>'
         : c === '외주 소싱' ? Object.keys(agencies).map(function (a) { return '<span>' + esc(a) + ' ' + agencies[a] + '</span>'; }).join('') : '';
       return '<button type="button" class="kpi' + (F.ch === c ? ' on' : '') + '" data-ch="' + esc(c) + '" aria-pressed="' + (F.ch === c) + '"><span class="lb">' + esc(info.title) + '</span><span class="ds">' + esc(info.ds) + '</span>' +
         '<span class="n">' + people(l) + '<small>명</small></span><span class="split">' + brSplit(people(by(l, 'branch', '종로')), people(by(l, 'branch', '송도'))) + extra + '</span></button>';
@@ -597,7 +607,7 @@ td.d b { font-weight: 800; }
       '<td class="nm"><span class="who">' + esc(r.name) + '</span>' + (r.avail ? '<span class="raw muted" style="display:block;font-size:13px;font-weight:500">' + esc(r.avail) + '</span>' : '') + '</td>' +
       '<td class="num" data-l="팔로워">' + (r.followers !== '' ? '<span><b>' + esc(r.followers) + '</b>만</span>' : '') + '</td>' +
       '<td class="num" data-l="연락처">' + esc(r.phone) + '</td>' +
-      '<td data-l="리스트"><span class="tag ctr">' + esc(r.source) + '</span></td>' +
+      '<td data-l="리스트">' + esc(r.source) + '</td>' +
       '<td class="memo" data-l="메모">' + esc(r.memo) + '</td>' +
       '<td class="lk">' + (links ? '<span class="links">' + links + '</span>' : '') + '</td></tr>';
   }
@@ -637,10 +647,10 @@ td.d b { font-weight: 800; }
     var ageSex = [r.age !== '' ? r.age + '세' : '', r.gender].filter(String).join(' · ');
     var memo = esc(r.memo) + (r.avail ? '<span class="av">' + esc(r.avail) + '</span>' : '');
     return '<tr data-id="' + esc(r.id) + '">' +
-      '<td class="b"><span class="tag br" data-b="' + esc(r.branch) + '">' + esc(r.branch) + '</span></td>' +
+      '<td class="b"><span class="br" data-b="' + esc(r.branch) + '">' + esc(r.branch) + '</span></td>' +
       '<td class="st"><span class="pill" data-st="' + stIdx(r.status) + '">' + esc(r.status) + '</span>' + (sub ? '<span class="raw">' + esc(sub) + '</span>' : '') + '</td>' +
-      '<td class="nm"><span class="who">' + esc(r.name) + (r.kind === '인플루언서' ? '<span class="tag inf">인플루언서</span>' : '') + '</span></td>' +
-      '<td data-l="센터">' + String(r.center || '').split('+').filter(String).map(function (x) { return '<span class="tag ctr">' + esc(x) + '</span>'; }).join(' ') + '</td>' +
+      '<td class="nm"><span class="who">' + esc(r.name) + star(r) + '</span></td>' +
+      '<td data-l="센터">' + esc(String(r.center || '').split('+').filter(String).join(' · ')) + '</td>' +
       '<td class="num d" data-l="촬영일">' + (r.date ? '<b>' + esc(fmtD(r.date)) + '</b>' + (r.time ? ' ' + esc(r.time) : '') : '') + '</td>' +
       '<td class="num" data-l="나이·성별">' + esc(ageSex) + '</td>' +
       '<td class="num" data-l="연락처">' + esc(r.phone) + '</td>' +
