@@ -56,7 +56,24 @@ function row_(o) {
     status: o.status, raw: o.raw || '', date: o.date || '', time: o.time || '',
     memo: o.memo || '', applied: o.applied || '', stage: o.stage || '', avail: o.avail || '',
     link: safeUrl_(o.link), sns: safeUrl_(o.sns), source: o.source || '',
+    channel: o.channel || '자체 지원', agency: o.agency || '',
   };
+}
+
+/**
+ * 소싱 경로
+ *  자체 지원: 공고를 보고 직접 지원한 모델 (지원 메일·지원서·신청서)
+ *  자체 소싱: 우리가 직접 찾아 섭외한 모델·인플루언서
+ *  외주 소싱: 업체(에이전시)를 통해 섭외한 인플루언서
+ */
+var CHANNELS = ['자체 지원', '자체 소싱', '외주 소싱'];
+var AGENCIES_ = [];
+
+/** 글 안에 등록된 업체 이름이 있으면 그 이름 */
+function agencyIn_(text) {
+  var s = String(text || '');
+  for (var i = 0; i < AGENCIES_.length; i++) if (AGENCIES_[i] && s.indexOf(AGENCIES_[i]) >= 0) return AGENCIES_[i];
+  return '';
 }
 
 /** 같은 사람이 같은 항목에 두 번 지원했으면 더 진행된 한 줄만 남겨요 */
@@ -135,7 +152,7 @@ function buildJongno_(t, today) {
       name: a['이름'], gender: a['성별'], age: ageOf_(a['나이']), phone: a['연락처'],
       status: status, raw: pick || '미검토', memo: a['메모'], applied: ymd_(a['수신일시']),
       link: (String(a['필름메이커스'] || '').match(/https:\/\/\S+/) || [''])[0],
-      source: '지원서', _pick: pick,
+      source: '지원서', channel: '자체 지원',
     };
   });
   rows = dedupe_(rows);
@@ -155,7 +172,8 @@ function buildJongno_(t, today) {
     rows.push({
       id: 'JC' + (c['원본ID'] || c['이름'] + date), branch: '종로', kind: '모델', center: centerName_(c['센터']),
       name: c['이름'], status: shootStatus_(c['일정 상태'], date, today), raw: c['일정 상태'],
-      date: date, time: hm_(c['시간']), stage: c['진행 단계'], memo: c['제작 메모'], source: '촬영 캘린더',
+      date: date, time: hm_(c['시간']), stage: c['진행 단계'], memo: c['제작 메모'], source: '촬영 슬롯 (지원서 없음)',
+      channel: '자체 소싱',
     });
   });
 
@@ -168,9 +186,10 @@ function buildJongno_(t, today) {
     rows.push({
       id: 'JI' + (r['고유ID'] || r['인플루언서명']), branch: '종로', kind: '인플루언서', center: centerName_(r['센터']),
       name: r['인플루언서명'], phone: r['연락처'], status: status, raw: st, date: date, time: hm_(r['시간']),
-      memo: [r['업체'], r['메모']].filter(String).join(' · '), stage: c ? c['진행 단계'] : '',
+      memo: r['메모'], stage: c ? c['진행 단계'] : '',
       sns: /^https:\/\//.test(r['인스타']) ? r['인스타'] : (r['인스타'] ? 'https://www.instagram.com/' + r['인스타'].replace(/^@/, '') + '/' : ''),
       link: r['프로필 링크'], source: '인플루언서 탭',
+      channel: r['업체'] ? '외주 소싱' : '자체 소싱', agency: r['업체'],
     });
   });
 
@@ -211,10 +230,13 @@ function buildSongdo_(t, today) {
       status = '일정 조율'; raw = '신청서 제출';
       if (!date && hope[0]) { date = ymd_(hope[0]); time = hm_(hope[0]); }
     }
+    var isInf = s['구분'] === '인플루언서';
+    var agency = isInf ? agencyIn_(s['메모']) : '';
     return {
-      id: 'S' + key, branch: '송도', kind: s['구분'] === '인플루언서' ? '인플루언서' : '모델', center: type,
+      channel: isInf ? (agency ? '외주 소싱' : '자체 소싱') : '자체 지원', agency: agency,
+      id: 'S' + key, branch: '송도', kind: isInf ? '인플루언서' : '모델', center: type,
       name: base.name || s['이름'], gender: base.gender, age: ageOf_(base.age), phone: base.phone || s['연락처'],
-      status: status, raw: raw, date: date, time: time, memo: s['메모'] || '', applied: base.applied,
+      status: status, raw: raw, date: date, time: time, memo: (agency && String(s['메모']).trim() === agency) ? '' : (s['메모'] || ''), applied: base.applied,
       avail: [base.avail, hope.length ? '신청서 희망: ' + hope.join(' / ') : ''].filter(String).join(' · '),
       link: base.folder, sns: base.sns || s['SNS'], source: base.source,
     };
@@ -261,10 +283,11 @@ function buildSongdo_(t, today) {
 /* ---------- 합치기 ---------- */
 
 function buildBoard_(t, today) {
+  AGENCIES_ = (t.agencies || []).map(function (a) { return String(a).trim(); }).filter(String);
   var rows = [];
   var errors = [];
   [['종로', buildJongno_], ['송도', buildSongdo_]].forEach(function (p) {
     try { rows = rows.concat(p[1](t, today)); } catch (e) { errors.push(p[0] + ': ' + (e && e.message || e)); }
   });
-  return { rows: rows, errors: errors, statuses: STATUSES, today: today };
+  return { rows: rows, errors: errors, statuses: STATUSES, channels: CHANNELS, today: today };
 }

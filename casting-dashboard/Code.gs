@@ -58,6 +58,7 @@ function getData() {
       ['접수 시각', '지원 항목', '본명', '전화번호', '희망 1순위', '희망 2순위', '희망 3순위']);
   });
 
+  t.agencies = CONFIG.AGENCIES || [];
   var board = buildBoard_(t, today);
   board.errors = errors.concat(board.errors);
   board.fetchedAt = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm');
