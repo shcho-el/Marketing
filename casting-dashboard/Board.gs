@@ -163,7 +163,11 @@ function buildJongno_(t, today) {
     var p = picked[a['스레드ID']];
     if (pick === '선정' && p && (p['상태'] === '확정' || p['상태'] === '신청완료')) status = '일정 조율';
     if (pick === '선정' && p && p['상태']) pick = '선정 · 신청서 ' + p['상태'];
+    // 메모에 '취소'가 있으면 종로 촬영이 취소된 사람: 보류로 두고 종로 촬영 일정은 붙이지 않아요.
+    var cancelled = /취소/.test(a['메모'] || '') && status !== '제외';
+    if (cancelled) { status = '보류'; pick = '종로 촬영 취소'; }
     return {
+      cancelled: cancelled,
       id: 'J' + (a['스레드ID'] || i), branch: '종로', kind: '모델', center: centerName_(a['센터']),
       name: a['이름'], gender: a['성별'], age: ageOf_(a['나이']), phone: a['연락처'],
       status: status, raw: pick || '미검토', memo: a['메모'], applied: ymd_(a['수신일시']),
@@ -173,8 +177,12 @@ function buildJongno_(t, today) {
   });
   rows = dedupe_(rows);
 
+  // 취소된 사람의 종로 촬영 줄은 아무 데도 쓰지 않아요 (캘린더·지원서 없음 줄로도 안 나오게).
+  var cancelledNames = rows.filter(function (r) { return r.cancelled; }).map(function (r) { return normName_(r.name); });
+  calActors.forEach(function (c) { if (cancelledNames.indexOf(normName_(c['이름'])) >= 0) usedCal.push(c); });
+
   rows.forEach(function (r) {
-    if (r.status === '제외') return;
+    if (r.status === '제외' || r.cancelled) return;
     var c = findCal(r.name, r.center);
     if (!c) return;
     r.date = ymd_(c['일자']); r.time = hm_(c['시간']); r.stage = c['진행 단계']; r.shoot = shootId_(c);
