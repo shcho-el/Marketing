@@ -5,8 +5,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>모델·인플루언서 통합 현황</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
+/* 글꼴: 팀 Pretendard (casting-dashboard/fonts). 600은 700(Bold)으로 보여요 */
+@font-face { font-family: 'Pretendard OC'; font-weight: 400; font-style: normal; font-display: swap; src: url('https://cdn.jsdelivr.net/gh/shcho-el/Marketing@4a6e46f52964b2dfea21abf06438aebd8a617dbb/casting-dashboard/fonts/Pretendard-400.woff2') format('woff2'); }
+@font-face { font-family: 'Pretendard OC'; font-weight: 500; font-style: normal; font-display: swap; src: url('https://cdn.jsdelivr.net/gh/shcho-el/Marketing@4a6e46f52964b2dfea21abf06438aebd8a617dbb/casting-dashboard/fonts/Pretendard-500.woff2') format('woff2'); }
+@font-face { font-family: 'Pretendard OC'; font-weight: 700; font-style: normal; font-display: swap; src: url('https://cdn.jsdelivr.net/gh/shcho-el/Marketing@4a6e46f52964b2dfea21abf06438aebd8a617dbb/casting-dashboard/fonts/Pretendard-700.woff2') format('woff2'); }
+@font-face { font-family: 'Pretendard OC'; font-weight: 800; font-style: normal; font-display: swap; src: url('https://cdn.jsdelivr.net/gh/shcho-el/Marketing@4a6e46f52964b2dfea21abf06438aebd8a617dbb/casting-dashboard/fonts/Pretendard-800.woff2') format('woff2'); }
+@font-face { font-family: 'Pretendard OC'; font-weight: 900; font-style: normal; font-display: swap; src: url('https://cdn.jsdelivr.net/gh/shcho-el/Marketing@4a6e46f52964b2dfea21abf06438aebd8a617dbb/casting-dashboard/fonts/Pretendard-900.woff2') format('woff2'); }
 /* VOICE 업무용 현황판: 크게, 또렷하게, 한눈에
    IDEA 촬영팀 벽에 붙은 월간 스케줄 보드와 지원자 명부
    PICTURE 탭1 = 큰 달력 + 날짜별 일정표, 탭2 = 경로별 명부
@@ -24,7 +29,7 @@
 }
 * { box-sizing: border-box; min-width: 0; }
 html, body { margin: 0; }
-body { background: var(--bg); color: var(--fg); font: 15px/1.55 Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: clip; }
+body { background: var(--bg); color: var(--fg); font: 15px/1.55 "Pretendard OC", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: clip; }
 a { color: inherit; }
 button, input, select { font: inherit; color: inherit; }
 .wrap { max-width: 1400px; margin: 0 auto; padding: 0 max(20px, 2.5vw) 56px; }
@@ -36,6 +41,9 @@ header.top { background: var(--band); color: var(--band-ink); }
 header.top .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding-top: 20px; padding-bottom: 0; }
 header.top h1 { margin: 0; font-size: clamp(24px, 3vw, 32px); font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
 header.top .sub { font-size: 14px; font-weight: 500; margin-top: 4px; }
+header.top .brand { display: flex; align-items: center; gap: 16px; }
+header.top .logo { display: block; height: 44px; width: auto; max-width: 220px; padding: 8px 14px; background: #fff; border-radius: 10px; object-fit: contain; }
+@media (max-width: 700px) { header.top .brand { gap: 12px; } header.top .logo { height: 36px; max-width: 150px; padding: 6px 10px; } }
 header.top .sp { flex: 1; }
 header.top .stamp { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .btn { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; border: 1px solid var(--line-2); background: var(--surface); border-radius: 9px; padding: 6px 14px; font-size: 14px; font-weight: 700; cursor: pointer; text-decoration: none; white-space: nowrap; }
@@ -224,7 +232,7 @@ td.d b { font-weight: 800; }
 <div class="loading" id="loading"><div style="text-align:center"><div class="spinner"></div>종로·송도 시트를 불러오는 중…</div></div>
 
 <header class="top"><div class="wrap">
-  <div><h1>모델·인플루언서 통합 현황</h1><div class="sub">종로 · 송도 지원자와 촬영 일정을 한곳에서 봐요 (보기 전용)</div></div>
+  <div class="brand"><img class="logo" id="logo" alt="Obliv Clinic" hidden><div><h1>모델·인플루언서 통합 현황</h1><div class="sub">종로 · 송도 지원자와 촬영 일정을 한곳에서 봐요 (보기 전용)</div></div></div>
   <span class="sp"></span>
   <span class="stamp" id="stamp">—</span>
   <button type="button" class="btn" id="btnRefresh">새로고침</button>
@@ -330,6 +338,7 @@ td.d b { font-weight: 800; }
   var setupDone = false;
   function setup() {
     var links = DATA.links || {};
+    if (DATA.logo && /^(https:\/\/|data:image\/)/.test(DATA.logo)) { $('#logo').src = DATA.logo; $('#logo').hidden = false; }
     [['#lnJongno', links.jongno], ['#lnSongdo', links.songdo]].forEach(function (p) {
       var a = $(p[0]); if (/^https:\/\//.test(p[1] || '')) { a.href = p[1]; a.hidden = false; }
     });

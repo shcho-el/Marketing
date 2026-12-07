@@ -63,6 +63,7 @@ function getData() {
   board.errors = errors.concat(board.errors);
   board.fetchedAt = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm');
   board.links = { jongno: CONFIG.JONGNO_URL || '', songdo: CONFIG.SONGDO_URL || '' };
+  board.logo = CONFIG.LOGO_URL || '';
   try { cache.put('board', JSON.stringify(board), CACHE_SECONDS); } catch (e) { /* 크면 캐시 생략 */ }
   return board;
 }
