@@ -1,0 +1,270 @@
+/**
+ * 통합 현황판 — 시트 표를 한 사람당 한 줄로 합치는 규칙 (Apps Script API를 쓰지 않는 순수 함수)
+ *
+ * 입력 t: 각 탭을 [머리줄, 행, 행, …] 2차원 배열(표시값)로 받은 것
+ *   종로: apply(지원서) · picked(선정자) · calendar(캘린더) · inf(인플루언서)
+ *   송도: sdApplicants(지원자_목록) · sdStatus(현황) · sdRequests(응답)
+ * today: 'yyyy-MM-dd'
+ */
+
+/** 통합 상태 (순서대로 진행) */
+var STATUSES = ['검토 대기', '연락 중', '일정 조율', '일정 확정', '촬영 완료', '보류', '제외'];
+var STATUS_RANK = { '검토 대기': 0, '제외': 1, '보류': 2, '연락 중': 3, '일정 조율': 4, '일정 확정': 5, '촬영 완료': 6 };
+
+/* ---------- 공통 ---------- */
+
+function toObjects_(table) {
+  if (!table || table.length < 2) return [];
+  var header = table[0].map(function (h) { return String(h || '').trim(); });
+  return table.slice(1).map(function (r) {
+    var o = {};
+    header.forEach(function (h, i) { if (h) o[h] = String(r[i] == null ? '' : r[i]).trim(); });
+    return o;
+  }).filter(function (o) { return Object.keys(o).some(function (k) { return o[k]; }); });
+}
+
+function isTrue_(v) { return String(v).toUpperCase() === 'TRUE'; }
+function digits_(v) { return String(v || '').replace(/\D/g, ''); }
+/** 괄호 속 나이·지점 표기와 공백을 빼고 비교용 이름으로 */
+function normName_(n) { return String(n || '').replace(/\(.*?\)/g, '').replace(/\s+/g, ''); }
+/** 종로 시트의 '도수'는 화면에서 '재활'로 보여요 */
+function centerName_(v) { v = String(v || '').trim(); return v === '도수' ? '재활' : v; }
+
+function ymd_(v) {
+  var m = /(\d{4})\D+(\d{1,2})\D+(\d{1,2})/.exec(String(v || ''));
+  return m ? m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2) : '';
+}
+
+function hm_(v) {
+  var s = String(v || '');
+  var m = /(\d{1,2}):(\d{2})/.exec(s);
+  if (!m) return '';
+  var h = Number(m[1]);
+  if (/오후|PM/i.test(s) && h < 12) h += 12;
+  if (/오전|AM/i.test(s) && h === 12) h = 0;
+  return ('0' + h).slice(-2) + ':' + m[2];
+}
+
+function ageOf_(v) { var n = parseInt(String(v || ''), 10); return isNaN(n) ? '' : n; }
+
+function safeUrl_(v) { var u = String(v || '').trim(); return /^https:\/\//.test(u) ? u : ''; }
+
+function row_(o) {
+  return {
+    id: o.id, branch: o.branch, kind: o.kind, center: o.center || '', name: o.name || '',
+    gender: o.gender || '', age: o.age === undefined ? '' : o.age, phone: o.phone || '',
+    status: o.status, raw: o.raw || '', date: o.date || '', time: o.time || '',
+    memo: o.memo || '', applied: o.applied || '', stage: o.stage || '', avail: o.avail || '',
+    link: safeUrl_(o.link), sns: safeUrl_(o.sns), source: o.source || '',
+  };
+}
+
+/** 같은 사람이 같은 항목에 두 번 지원했으면 더 진행된 한 줄만 남겨요 */
+function dedupe_(rows) {
+  var byKey = {};
+  var out = [];
+  rows.forEach(function (r) {
+    var k = [r.branch, r.kind, normName_(r.name), r.center, digits_(r.phone)].join('|');
+    var prev = byKey[k];
+    if (!prev) { byKey[k] = r; out.push(r); return; }
+    if (STATUS_RANK[r.status] > STATUS_RANK[prev.status]) {
+      out[out.indexOf(prev)] = r; byKey[k] = r;
+      if (!r.memo && prev.memo) r.memo = prev.memo;
+    } else if (!prev.memo && r.memo) prev.memo = r.memo;
+  });
+  return out;
+}
+
+/* ---------- 종로 ---------- */
+
+var JONGNO_PICK = {
+  '': '검토 대기', '검토': '검토 대기',
+  '폼 발송': '연락 중', '선정': '연락 중',
+  '예비': '보류', '보류': '보류',
+  '미선정': '제외', '거절': '제외', '기촬영': '제외',
+};
+
+var JONGNO_INF = {
+  '검토': '검토 대기', '컨택 전': '검토 대기', '컨택 중': '연락 중', '일정 조율중': '일정 조율', '일정 조율 중': '일정 조율',
+  '촬영 확정': '일정 확정', '촬영 완료': '촬영 완료', '거절': '제외', '취소': '제외',
+};
+
+/** 캘린더의 '촬영 확정'은 촬영일이 지나면 촬영 완료로 봐요 */
+function shootStatus_(calStatus, date, today) {
+  if (calStatus === '취소' || calStatus === '거절') return '제외';
+  if (calStatus === '촬영 완료') return '촬영 완료';
+  if (calStatus === '촬영 확정') return date && date < today ? '촬영 완료' : '일정 확정';
+  return '일정 조율';
+}
+
+function buildJongno_(t, today) {
+  var cal = toObjects_(t.calendar).filter(function (r) {
+    return (r['지점'] || '종로') === '종로' && r['이름'] && !/\(송도\)/.test(r['이름']) &&
+      r['일정 상태'] !== '원본 없음' && !isTrue_(r['테스트']);
+  });
+  var calActors = cal.filter(function (r) { return r['구분'] !== '인플루언서'; });
+  var calById = {};
+  cal.forEach(function (r) { calById[String(r['원본ID'] || '').split('|')[0]] = r; });
+  var usedCal = [];
+
+  var findCal = function (name, center) {
+    var n = normName_(name);
+    var hits = calActors.filter(function (r) { return usedCal.indexOf(r) < 0 && normName_(r['이름']) === n; });
+    var same = hits.filter(function (r) { return centerName_(r['센터']) === center; });
+    var pick = same.length ? same : [];
+    if (!pick.length) return null;
+    // 같은 센터 촬영이 여럿이면 가장 늦은 날짜
+    pick.sort(function (a, b) { return ymd_(b['일자']).localeCompare(ymd_(a['일자'])); });
+    usedCal.push(pick[0]);
+    return pick[0];
+  };
+
+  var picked = {};
+  toObjects_(t.picked).forEach(function (p) { if (p['지원서ID'] && !isTrue_(p['테스트'])) picked[p['지원서ID']] = p; });
+
+  var rows = toObjects_(t.apply).filter(function (a) {
+    return a['이름'] && !isTrue_(a['테스트']) && !isTrue_(a['숨김']);
+  }).map(function (a, i) {
+    var pick = a['선정'] || '';
+    var status = JONGNO_PICK.hasOwnProperty(pick) ? JONGNO_PICK[pick] : '검토 대기';
+    var p = picked[a['스레드ID']];
+    if (pick === '선정' && p && (p['상태'] === '확정' || p['상태'] === '신청완료')) status = '일정 조율';
+    if (pick === '선정' && p && p['상태']) pick = '선정 · 신청서 ' + p['상태'];
+    return {
+      id: 'J' + (a['스레드ID'] || i), branch: '종로', kind: '모델', center: centerName_(a['센터']),
+      name: a['이름'], gender: a['성별'], age: ageOf_(a['나이']), phone: a['연락처'],
+      status: status, raw: pick || '미검토', memo: a['메모'], applied: ymd_(a['수신일시']),
+      link: (String(a['필름메이커스'] || '').match(/https:\/\/\S+/) || [''])[0],
+      source: '지원서', _pick: pick,
+    };
+  });
+  rows = dedupe_(rows);
+
+  rows.forEach(function (r) {
+    if (r.status === '제외') return;
+    var c = findCal(r.name, r.center);
+    if (!c) return;
+    r.date = ymd_(c['일자']); r.time = hm_(c['시간']); r.stage = c['진행 단계'];
+    r.status = shootStatus_(c['일정 상태'], r.date, today);
+    r.raw = c['일정 상태'] + (r.raw && r.raw !== '미검토' ? ' · ' + r.raw : '');
+  });
+
+  // 지원서 없이 촬영 슬롯에만 있는 모델
+  calActors.filter(function (c) { return usedCal.indexOf(c) < 0; }).forEach(function (c) {
+    var date = ymd_(c['일자']);
+    rows.push({
+      id: 'JC' + (c['원본ID'] || c['이름'] + date), branch: '종로', kind: '모델', center: centerName_(c['센터']),
+      name: c['이름'], status: shootStatus_(c['일정 상태'], date, today), raw: c['일정 상태'],
+      date: date, time: hm_(c['시간']), stage: c['진행 단계'], memo: c['제작 메모'], source: '촬영 캘린더',
+    });
+  });
+
+  toObjects_(t.inf).filter(function (r) { return r['인플루언서명'] && !isTrue_(r['테스트']); }).forEach(function (r) {
+    var st = r['일정 상태'] || (r['일자'] ? '일정 조율중' : '컨택 전');
+    var date = ymd_(r['일자']);
+    var status = JONGNO_INF[st] || '검토 대기';
+    if (status === '일정 확정' && date && date < today) status = '촬영 완료';
+    var c = calById[r['고유ID']];
+    rows.push({
+      id: 'JI' + (r['고유ID'] || r['인플루언서명']), branch: '종로', kind: '인플루언서', center: centerName_(r['센터']),
+      name: r['인플루언서명'], phone: r['연락처'], status: status, raw: st, date: date, time: hm_(r['시간']),
+      memo: [r['업체'], r['메모']].filter(String).join(' · '), stage: c ? c['진행 단계'] : '',
+      sns: /^https:\/\//.test(r['인스타']) ? r['인스타'] : (r['인스타'] ? 'https://www.instagram.com/' + r['인스타'].replace(/^@/, '') + '/' : ''),
+      link: r['프로필 링크'], source: '인플루언서 탭',
+    });
+  });
+
+  return rows.map(row_);
+}
+
+/* ---------- 송도 ---------- */
+
+var SONGDO_STATUS = {
+  '검토 대기': '검토 대기', '연락 중': '연락 중', '희망 일정': '일정 조율', '일정 확정': '일정 확정',
+  '촬영 완료': '촬영 완료', '보류': '보류', '미선정': '제외',
+};
+
+function buildSongdo_(t, today) {
+  var saved = {};
+  toObjects_(t.sdStatus).forEach(function (s) { if (s.key) saved[s.key] = s; });
+  var reqs = toObjects_(t.sdRequests).filter(function (q) { return q['본명']; });
+  var usedReq = [];
+  var findReq = function (phone, name, type) {
+    var p = digits_(phone);
+    var cand = reqs.filter(function (q) { return usedReq.indexOf(q) < 0; });
+    var hit = (p && cand.filter(function (q) { return digits_(q['전화번호']) === p && (!q['지원 항목'] || String(type).indexOf(q['지원 항목']) >= 0); })[0]) ||
+      (p && cand.filter(function (q) { return digits_(q['전화번호']) === p; })[0]) ||
+      cand.filter(function (q) { return normName_(q['본명']) === normName_(name); })[0];
+    if (hit) usedReq.push(hit);
+    return hit || null;
+  };
+
+  var build = function (key, base, s) {
+    s = s || {};
+    var raw = s['상태'] || '검토 대기';
+    var status = SONGDO_STATUS[raw] || '검토 대기';
+    var date = ymd_(s['촬영일']), time = hm_(s['시간']);
+    var type = s['지원 항목'] || base.type || '재활';
+    var q = findReq(base.phone || s['연락처'], base.name || s['이름'], type);
+    var hope = q ? [q['희망 1순위'], q['희망 2순위'], q['희망 3순위']].filter(String) : [];
+    if (q && (status === '검토 대기' || status === '연락 중' || status === '일정 조율')) {
+      status = '일정 조율'; raw = '신청서 제출';
+      if (!date && hope[0]) { date = ymd_(hope[0]); time = hm_(hope[0]); }
+    }
+    return {
+      id: 'S' + key, branch: '송도', kind: s['구분'] === '인플루언서' ? '인플루언서' : '모델', center: type,
+      name: base.name || s['이름'], gender: base.gender, age: ageOf_(base.age), phone: base.phone || s['연락처'],
+      status: status, raw: raw, date: date, time: time, memo: s['메모'] || '', applied: base.applied,
+      avail: [base.avail, hope.length ? '신청서 희망: ' + hope.join(' / ') : ''].filter(String).join(' · '),
+      link: base.folder, sns: base.sns || s['SNS'], source: base.source,
+    };
+  };
+
+  var rows = [];
+  var seen = {};
+  toObjects_(t.sdApplicants).filter(function (a) { return a['이름']; }).forEach(function (a) {
+    var m = /#all\/([0-9a-zA-Z]+)/.exec(a['지원 메일'] || '');
+    var key = m ? m[1] : a['이름'];
+    seen[key] = true;
+    rows.push(build(key, {
+      name: a['이름'], gender: a['성별'], age: a['나이'], phone: a['연락처'], type: a['지원 항목'],
+      applied: ymd_(a['지원일']), avail: a['촬영 가능 일자'] === '[미기재]' ? '' : a['촬영 가능 일자'],
+      folder: a['폴더 링크'], sns: a['SNS'], source: '지원자 목록',
+    }, saved[key]));
+  });
+
+  // 현황 탭에만 있는 사람 (직접 입력한 인플루언서, 다른 메일로 다른 항목에 지원한 경우 등)
+  var applicants = rows.slice();
+  Object.keys(saved).filter(function (k) { return !seen[k]; }).forEach(function (k) {
+    var s = saved[k];
+    var same = applicants.filter(function (r) { return normName_(r.name) === normName_(s['이름']); })[0] || {};
+    rows.push(build(k, {
+      name: s['이름'], phone: s['연락처'] || same.phone, gender: same.gender, age: same.age,
+      folder: same.link, sns: s['SNS'] || same.sns, source: /^manual/.test(k) ? '현황판 직접 입력' : '지원 메일',
+    }, s));
+  });
+
+  // 지원 기록 없이 신청서만 낸 사람
+  reqs.filter(function (q) { return usedReq.indexOf(q) < 0; }).forEach(function (q) {
+    var hope = [q['희망 1순위'], q['희망 2순위'], q['희망 3순위']].filter(String);
+    rows.push({
+      id: 'SQ' + digits_(q['전화번호']), branch: '송도', kind: '모델', center: q['지원 항목'] || '재활',
+      name: q['본명'], phone: q['전화번호'], status: '일정 조율', raw: '신청서 제출',
+      date: ymd_(hope[0]), time: hm_(hope[0]), applied: ymd_(q['접수 시각']),
+      avail: hope.length ? '신청서 희망: ' + hope.join(' / ') : '', source: '촬영일정 신청서',
+    });
+  });
+
+  return dedupe_(rows.map(row_));
+}
+
+/* ---------- 합치기 ---------- */
+
+function buildBoard_(t, today) {
+  var rows = [];
+  var errors = [];
+  [['종로', buildJongno_], ['송도', buildSongdo_]].forEach(function (p) {
+    try { rows = rows.concat(p[1](t, today)); } catch (e) { errors.push(p[0] + ': ' + (e && e.message || e)); }
+  });
+  return { rows: rows, errors: errors, statuses: STATUSES, today: today };
+}

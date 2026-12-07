@@ -1,0 +1,15 @@
+/**
+ * Apps Script에 Config.gs라는 이름으로 만들고 아래 값을 채워 주세요.
+ * (실제 값이 든 Config.gs는 공개 저장소에 올리지 않아요)
+ */
+var CONFIG = {
+  // 종로: 모델 촬영 스케줄러 시트 (지원서 · 선정자 · 캘린더 · 인플루언서 탭)
+  JONGNO_SHEET_ID: '종로 시트 ID',
+  // 송도: 지원자_목록 시트
+  SONGDO_APPLICANT_SHEET_ID: '송도 지원자_목록 시트 ID',
+  // 송도: 촬영일정_신청 시트 (응답 · 현황 탭)
+  SONGDO_REQUEST_SHEET_ID: '송도 촬영일정_신청 시트 ID',
+  // 화면 위 '지점 현황판 열기' 버튼 주소 (비워 두면 버튼이 숨어요)
+  JONGNO_URL: '',
+  SONGDO_URL: '', // 송도는 편집 키 없는 보기 링크를 넣어 주세요
+};
