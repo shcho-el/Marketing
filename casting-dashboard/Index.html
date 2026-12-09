@@ -671,7 +671,7 @@ header.top .brand { gap: 20px; }
     };
     $('#sections').innerHTML = chans.map(function (c) {
       var rows = sortRows(by(list, 'channel', c)), info = CH_INFO[c] || { title: c, ds: '' };
-      return '<section class="card sec" data-ch="' + esc(c) + '"><h2><span class="ttl">' + esc(info.title) + '</span><span class="cnt">' + (rows.length + '건' + (people(rows) === rows.length ? '' : ' · ' + people(rows) + '명')) + '</span><span class="ds">' + esc(info.ds) + '</span></h2>' +
+      return '<section class="card sec" data-ch="' + esc(c) + '"><h2><span class="ttl">' + esc(info.title) + '</span><span class="cnt">' + rows.length + '건' + '</span><span class="ds">' + esc(info.ds) + '</span></h2>' +
         '<div class="tblwrap"><table><thead><tr>' + head(c) + '</tr></thead><tbody>' +
         (rows.length ? rows.map(function (r) { return rowHtml(r, c); }).join('') : '<tr><td colspan="8" class="empty">조건에 맞는 사람이 없어요.</td></tr>') +
         '</tbody></table></div></section>';
