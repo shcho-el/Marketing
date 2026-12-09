@@ -640,17 +640,17 @@ header.top .brand { gap: 20px; }
     var chOf = function (c) { return by(shown, 'channel', c); };
     var agencies = {};
     chOf('외주 소싱').forEach(function (r) { var a = r.agency || '업체 미기재'; agencies[a] = (agencies[a] || 0) + 1; });
-    $('#lede').innerHTML = '지원은 <b>' + shown.length + '건</b>(' + people(shown) + '명)이에요' + (F.off || !hiddenN ? '' : ' · 보류·제외 ' + hiddenN + '건은 빼고 셌어요') + '. 자체 지원 모델 <b>' + chOf('자체 지원').length +
-      '건</b>, 외주 소싱 인플루언서 <b>' + chOf('외주 소싱').length + '건</b>이고, 아직 검토 전인 자체 지원은 <b>' + by(chOf('자체 지원'), 'status', '검토 대기').length + '건</b>이에요.';
+    $('#lede').innerHTML = '지원자는 <b>' + people(shown) + '명</b>(지원서 ' + shown.length + '건)이에요' + (F.off || !hiddenN ? '' : ' · 보류·제외 ' + hiddenN + '건은 빼고 셌어요') + '. 자체 지원 모델 <b>' + people(chOf('자체 지원')) +
+      '명</b>(' + chOf('자체 지원').length + '건), 외주 소싱 인플루언서 <b>' + people(chOf('외주 소싱')) + '명</b>이고, 아직 검토 전인 자체 지원은 <b>' + by(chOf('자체 지원'), 'status', '검토 대기').length + '건</b>이에요.';
 
     $('#kpis').innerHTML = APP_CH.map(function (c) {
       var l = chOf(c), info = CH_INFO[c] || { title: c, ds: '' };
       var extra = c === '자체 소싱' ? '<span>모델 ' + people(by(l, 'kind', '모델')) + '</span><span>⭐ 인플루언서 ' + people(by(l, 'kind', '인플루언서')) + '</span>'
         : c === '외주 소싱' ? Object.keys(agencies).map(function (a) { return '<span>' + esc(a) + ' ' + agencies[a] + '</span>'; }).join('') : '';
-      var off = by(inScope, 'channel', c).length - l.length;
-      if (!F.off && off > 0) extra += '<span>보류·제외 ' + off + '건 별도</span>';
-      return '<button type="button" class="kpi' + (F.ch === c ? ' on' : '') + '" data-ch="' + esc(c) + '" aria-pressed="' + (F.ch === c) + '"><span class="lb">' + esc(info.title) + '</span><span class="ds">' + esc(info.ds) + '</span>' +
-        '<span class="n">' + l.length + '<small>건</small></span><span class="split">' + brSplit(by(l, 'branch', '종로').length, by(l, 'branch', '송도').length) + extra + '</span></button>';
+      var off = people(by(inScope, 'channel', c)) - people(l);
+      if (!F.off && off > 0) extra += '<span>보류·제외 ' + off + '명 별도</span>';
+      return '<button type="button" class="kpi' + (F.ch === c ? ' on' : '') + '" data-ch="' + esc(c) + '" aria-pressed="' + (F.ch === c) + '"><span class="lb">' + esc(info.title) + '</span><span class="ds">' + esc(info.ds) + ' · 지원서 ' + l.length + '건</span>' +
+        '<span class="n">' + people(l) + '<small>명</small></span><span class="split">' + brSplit(people(by(l, 'branch', '종로')), people(by(l, 'branch', '송도'))) + extra + '</span></button>';
     }).join('');
     $('#kpis').querySelectorAll('.kpi').forEach(function (b) { b.onclick = function () { setSeg('ch', F.ch === b.dataset.ch ? '' : b.dataset.ch); render(); }; });
 
