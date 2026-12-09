@@ -215,6 +215,7 @@ td.d b { font-weight: 800; }
   .tabs { gap: 4px; }
   .tabs button { flex: 1; justify-content: center; padding: 11px 4px 12px; font-size: 14.5px; gap: 5px; white-space: nowrap; }
   .tabs button .n { font-size: 12px; min-width: 22px; padding: 2px 6px; }
+  .tabs button .n small { display: none; }
   .tabs .lg { display: none; }
   .day { min-height: 64px; padding: 3px; }
   .day.lo { min-height: 40px; }
@@ -273,6 +274,7 @@ header.top .btn:hover { background: rgba(255,255,255,.28); }
 .tabs button { background: rgba(255,255,255,.16); color: #fff; }
 .tabs button:hover { background: rgba(255,255,255,.28); }
 .tabs button .n { background: rgba(255,255,255,.28); color: #fff; }
+.tabs button .n small { font-size: .85em; font-weight: 700; margin-left: 1px; }
 .tabs button[aria-selected="true"] { background: var(--bg); color: var(--fg); }
 .tabs button[aria-selected="true"] .n { background: var(--grad); }
 .card, .kpi, .bar { border: 0; box-shadow: var(--shadow); }
@@ -531,10 +533,11 @@ header.top .brand { gap: 20px; }
     $('#stamp').textContent = '오늘 ' + fmtD(DATA.today) + ' · 동기화 ' + (DATA.fetchedAt || '').slice(11);
     $('#alerts').innerHTML = (DATA.errors || []).map(function (e) { return '<p class="alert">' + esc(e) + '</p>'; }).join('');
     var shots = base().filter(function (r) { return r.date && SHOT.indexOf(r.status) >= 0; });
-    $('#nCal').textContent = shots.filter(function (r) { return r.status === '일정 확정' && r.date >= DATA.today; }).length;
-    $('#nApp').textContent = apps().length;
-    $('#nPool').textContent = pool().length + live().length;
-    $('#nAi').textContent = (DATA.ai || []).length;
+    var badge = function (id, n, u) { $(id).innerHTML = n + '<small>' + u + '</small>'; };
+    badge('#nCal', shots.filter(function (r) { return r.status === '일정 확정' && r.date >= DATA.today; }).length, '건');
+    badge('#nApp', apps().length, '건');
+    badge('#nPool', pool().length + live().length, '명');
+    badge('#nAi', (DATA.ai || []).length, '개');
     if (TAB === 'calendar') renderCalendarTab(shots.filter(scope)); else if (TAB === 'pool') renderPoolTab(); else if (TAB === 'ai') renderAiTab(); else renderApplicantsTab();
   }
 
