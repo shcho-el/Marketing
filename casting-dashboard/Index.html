@@ -650,7 +650,7 @@ header.top .brand { gap: 20px; }
       var off = by(inScope, 'channel', c).length - l.length;
       if (!F.off && off > 0) extra += '<span>보류·제외 ' + off + '건 별도</span>';
       return '<button type="button" class="kpi' + (F.ch === c ? ' on' : '') + '" data-ch="' + esc(c) + '" aria-pressed="' + (F.ch === c) + '"><span class="lb">' + esc(info.title) + '</span><span class="ds">' + esc(info.ds) + '</span>' +
-        '<span class="n">' + l.length + '<small>건' + (people(l) === l.length ? '' : ' · ' + people(l) + '명') + '</small></span><span class="split">' + brSplit(by(l, 'branch', '종로').length, by(l, 'branch', '송도').length) + extra + '</span></button>';
+        '<span class="n">' + l.length + '<small>건</small></span><span class="split">' + brSplit(by(l, 'branch', '종로').length, by(l, 'branch', '송도').length) + extra + '</span></button>';
     }).join('');
     $('#kpis').querySelectorAll('.kpi').forEach(function (b) { b.onclick = function () { setSeg('ch', F.ch === b.dataset.ch ? '' : b.dataset.ch); render(); }; });
 
