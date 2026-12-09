@@ -532,7 +532,7 @@ header.top .brand { gap: 20px; }
     $('#alerts').innerHTML = (DATA.errors || []).map(function (e) { return '<p class="alert">' + esc(e) + '</p>'; }).join('');
     var shots = base().filter(function (r) { return r.date && SHOT.indexOf(r.status) >= 0; });
     $('#nCal').textContent = shots.filter(function (r) { return r.status === '일정 확정' && r.date >= DATA.today; }).length;
-    $('#nApp').textContent = people(apps());
+    $('#nApp').textContent = apps().length;
     $('#nPool').textContent = pool().length + live().length;
     $('#nAi').textContent = (DATA.ai || []).length;
     if (TAB === 'calendar') renderCalendarTab(shots.filter(scope)); else if (TAB === 'pool') renderPoolTab(); else if (TAB === 'ai') renderAiTab(); else renderApplicantsTab();
@@ -633,21 +633,21 @@ header.top .brand { gap: 20px; }
     var list = apps().filter(match);
     // 숫자도 아래 명단과 같은 기준으로 세요: '보류·제외 포함'을 끄면 보류·제외는 빼요.
     var shown = inScope.filter(function (r) { return F.off || OFF.indexOf(r.status) < 0; });
-    var hiddenN = people(inScope) - people(shown);
+    var hiddenN = inScope.length - shown.length;
     var chOf = function (c) { return by(shown, 'channel', c); };
     var agencies = {};
     chOf('외주 소싱').forEach(function (r) { var a = r.agency || '업체 미기재'; agencies[a] = (agencies[a] || 0) + 1; });
-    $('#lede').innerHTML = '지원자는 <b>' + people(shown) + '명</b>이에요' + (F.off || !hiddenN ? '' : ' (보류·제외 ' + hiddenN + '명은 빼고 셌어요)') + '. 자체 지원 모델 <b>' + people(chOf('자체 지원')) +
-      '명</b>, 외주 소싱 인플루언서 <b>' + people(chOf('외주 소싱')) + '명</b>이고, 아직 검토 전인 자체 지원은 <b>' + by(chOf('자체 지원'), 'status', '검토 대기').length + '건</b>이에요.';
+    $('#lede').innerHTML = '지원은 <b>' + shown.length + '건</b>(' + people(shown) + '명)이에요' + (F.off || !hiddenN ? '' : ' · 보류·제외 ' + hiddenN + '건은 빼고 셌어요') + '. 자체 지원 모델 <b>' + chOf('자체 지원').length +
+      '건</b>, 외주 소싱 인플루언서 <b>' + chOf('외주 소싱').length + '건</b>이고, 아직 검토 전인 자체 지원은 <b>' + by(chOf('자체 지원'), 'status', '검토 대기').length + '건</b>이에요.';
 
     $('#kpis').innerHTML = APP_CH.map(function (c) {
       var l = chOf(c), info = CH_INFO[c] || { title: c, ds: '' };
       var extra = c === '자체 소싱' ? '<span>모델 ' + people(by(l, 'kind', '모델')) + '</span><span>⭐ 인플루언서 ' + people(by(l, 'kind', '인플루언서')) + '</span>'
         : c === '외주 소싱' ? Object.keys(agencies).map(function (a) { return '<span>' + esc(a) + ' ' + agencies[a] + '</span>'; }).join('') : '';
-      var off = people(by(inScope, 'channel', c)) - people(l);
-      if (!F.off && off > 0) extra += '<span>보류·제외 ' + off + '명 별도</span>';
+      var off = by(inScope, 'channel', c).length - l.length;
+      if (!F.off && off > 0) extra += '<span>보류·제외 ' + off + '건 별도</span>';
       return '<button type="button" class="kpi' + (F.ch === c ? ' on' : '') + '" data-ch="' + esc(c) + '" aria-pressed="' + (F.ch === c) + '"><span class="lb">' + esc(info.title) + '</span><span class="ds">' + esc(info.ds) + '</span>' +
-        '<span class="n">' + people(l) + '<small>명</small></span><span class="split">' + brSplit(people(by(l, 'branch', '종로')), people(by(l, 'branch', '송도'))) + extra + '</span></button>';
+        '<span class="n">' + l.length + '<small>건' + (people(l) === l.length ? '' : ' · ' + people(l) + '명') + '</small></span><span class="split">' + brSplit(by(l, 'branch', '종로').length, by(l, 'branch', '송도').length) + extra + '</span></button>';
     }).join('');
     $('#kpis').querySelectorAll('.kpi').forEach(function (b) { b.onclick = function () { setSeg('ch', F.ch === b.dataset.ch ? '' : b.dataset.ch); render(); }; });
 
@@ -668,7 +668,7 @@ header.top .brand { gap: 20px; }
     };
     $('#sections').innerHTML = chans.map(function (c) {
       var rows = sortRows(by(list, 'channel', c)), info = CH_INFO[c] || { title: c, ds: '' };
-      return '<section class="card sec" data-ch="' + esc(c) + '"><h2><span class="ttl">' + esc(info.title) + '</span><span class="cnt">' + (people(rows) === rows.length ? rows.length + '명' : people(rows) + '명 · ' + rows.length + '건') + '</span><span class="ds">' + esc(info.ds) + '</span></h2>' +
+      return '<section class="card sec" data-ch="' + esc(c) + '"><h2><span class="ttl">' + esc(info.title) + '</span><span class="cnt">' + (rows.length + '건' + (people(rows) === rows.length ? '' : ' · ' + people(rows) + '명')) + '</span><span class="ds">' + esc(info.ds) + '</span></h2>' +
         '<div class="tblwrap"><table><thead><tr>' + head(c) + '</tr></thead><tbody>' +
         (rows.length ? rows.map(function (r) { return rowHtml(r, c); }).join('') : '<tr><td colspan="8" class="empty">조건에 맞는 사람이 없어요.</td></tr>') +
         '</tbody></table></div></section>';
