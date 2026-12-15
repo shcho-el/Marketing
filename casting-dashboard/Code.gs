@@ -74,6 +74,25 @@ function getData() {
     delete t._src;
   }
 
+  // 외주사 소싱 리스트: 업체가 보내준 인플루언서 후보 시트 (탭마다 따로 읽어요)
+  t.vendors = [];
+  (CONFIG.VENDOR_SOURCES || []).forEach(function (v) {
+    var tabs = v.tabs && v.tabs.length ? v.tabs : [''];
+    tabs.forEach(function (name) {
+      var label = v.vendor + ' ' + v.branch + (name ? ' · ' + name : '');
+      read('_ven', '외주사 소싱 리스트 · ' + label, function () {
+        var ss = SpreadsheetApp.openById(v.id);
+        var sh = name ? ss.getSheetByName(name) : ss.getSheets()[0];
+        if (!sh) throw new Error('탭을 찾을 수 없어요: ' + name);
+        return readCols_(sh, ['URL', '프로필 링크', '계정', '팔로워', '최근 릴스 조회수(중앙값)', '희망 시술', '진행 비용', '희망 원고료',
+          '2차 활용 비용(3개월)', '2차 활용 비용(6개월)', '원본 제공 비용', '2차 활용 동의', '2차 활용 가능 기간', '2차 활용 추가 비용',
+          '비고', '진행 여부', '진행 취소&미선정 사유', '진행 가능 여부', '병원 선정', '진행 상태', '촬영 가능 일정']);
+      });
+      t.vendors.push({ vendor: v.vendor, branch: v.branch, center: v.center || '', tab: name || v.label || '리스트', table: t._ven });
+    });
+  });
+  delete t._ven;
+
   t.agencies = CONFIG.AGENCIES || [];
   var board = buildBoard_(t, today);
   board.errors = errors.concat(board.errors);

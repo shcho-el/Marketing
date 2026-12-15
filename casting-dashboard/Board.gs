@@ -58,6 +58,7 @@ function row_(o) {
     link: safeUrl_(o.link), sns: safeUrl_(o.sns), source: o.source || '',
     channel: o.channel || '자체 지원', agency: o.agency || '', shoot: o.shoot || '', dm: safeUrl_(o.dm),
     prospect: !!o.prospect, followers: o.followers === undefined ? '' : o.followers,
+    fee: o.fee || '', views: o.views || '', second: o.second || '',
   };
 }
 
@@ -404,6 +405,7 @@ function buildBoard_(t, today) {
   [['종로', buildJongno_], ['송도', buildSongdo_]].forEach(function (p) {
     try { rows = rows.concat(p[1](t, today)); } catch (e) { errors.push(p[0] + ': ' + (e && e.message || e)); }
   });
+  try { rows = buildVendors_(t, rows, today); } catch (e) { errors.push('외주사 소싱 리스트: ' + (e && e.message || e)); }
   var ai = [];
   try { ai = buildAi_(t); } catch (e) { errors.push('AI 영상: ' + (e && e.message || e)); }
   return { rows: rows, ai: ai, errors: errors, statuses: STATUSES, channels: CHANNELS, today: today };
@@ -425,4 +427,108 @@ function buildAi_(t) {
       aiModel: /^ai$/i.test(model), worker: String(r['작업자'] || '').trim(), note: r['비고'] || '',
     };
   }).sort(function (a, b) { return (b.date || '').localeCompare(a.date || ''); });
+}
+
+/* ---------- 외주사 소싱 리스트 (업체가 보내준 인플루언서 후보) ---------- */
+/**
+ * t.vendors: [{ vendor: '에그글로벌', branch: '송도', center: '', tab: '시트 탭 이름', table: [[머리줄], …] }]
+ * 업체 시트마다 칸 이름이 달라서, 있는 칸만 골라 써요.
+ *  - 이미 현황판(종로 인플루언서 탭 · 송도 현황)에 올라간 사람(같은 인스타 아이디)은 후보에서 빼고,
+ *    현황판 쪽 줄에 업체 이름·비용만 붙여요. 그 사람은 기존 프로세스대로 진행돼요.
+ *  - 나머지는 후보(prospect)로 '외주사 소싱 리스트' 탭에만 보여요.
+ */
+function vendorCenter_(v) {
+  v = String(v || '');
+  if (/발톱|풋케어/.test(v)) return '발톱';
+  if (/두피|헤어/.test(v)) return '두피';
+  if (/롱래|눈썹|반영구/.test(v)) return '롱래스팅';
+  if (/재활|충격파|도수|바디/.test(v)) return '재활';
+  return '';
+}
+/** '6.3만' → 6.3, '3,624' → 0.36 (만 명 단위) */
+function followers10k_(v) {
+  v = String(v || '').replace(/,/g, '').trim();
+  var m = /([\d.]+)\s*만/.exec(v);
+  if (m) return parseFloat(m[1]);
+  var n = parseFloat(v);
+  return isNaN(n) ? '' : Math.round(n / 100) / 100;
+}
+function money_(v) {
+  v = String(v || '').trim();
+  return /^₩?\s*[\d,]+$/.test(v) ? '₩' + v.replace(/[₩\s]/g, '') : v;
+}
+/** 비고의 '12/3 11:00 예약 완' 같은 촬영 예약 */
+function bookedAt_(text, today) {
+  var m = /(\d{1,2})\s*\/\s*(\d{1,2})\s*(\d{1,2}:\d{2})?[^\n]*?(예약|확정)/.exec(String(text || ''));
+  if (!m) return null;
+  return { date: String(today).slice(0, 4) + '-' + ('0' + m[1]).slice(-2) + '-' + ('0' + m[2]).slice(-2), time: m[3] ? hm_(m[3]) : '' };
+}
+
+function buildVendors_(t, rows, today) {
+  var out = rows.slice();
+  var seen = {};
+  (t.vendors || []).forEach(function (src) {
+    toObjects_(src.table).forEach(function (r, i) {
+      var url = r['URL'] || r['프로필 링크'] || '';
+      var ig = igHandle_(url);
+      var acct = String(r['계정'] || '').trim();
+      if (!ig && !acct) return;
+      var center = src.center || vendorCenter_(r['희망 시술']) || vendorCenter_(src.tab);
+      var key = [src.vendor, src.branch, center, (ig || acct).toLowerCase()].join('|');
+      if (seen[key]) return;
+      seen[key] = true;
+
+      var fee = money_(r['진행 비용'] || r['희망 원고료']);
+      var second = [
+        r['2차 활용 비용(3개월)'] ? '3개월 ' + money_(r['2차 활용 비용(3개월)']) : '',
+        r['2차 활용 비용(6개월)'] ? '6개월 ' + money_(r['2차 활용 비용(6개월)']) : '',
+        r['원본 제공 비용'] ? '원본 ' + money_(r['원본 제공 비용']) : '',
+        r['2차 활용 동의'] ? '2차 활용 ' + r['2차 활용 동의'] : '',
+        r['2차 활용 가능 기간'] ? r['2차 활용 가능 기간'] : '',
+        r['2차 활용 추가 비용'] ? '추가 ' + money_(r['2차 활용 추가 비용']) : '',
+      ].filter(String).join(' · ');
+      var followers = followers10k_(r['팔로워']);
+      var views = String(r['최근 릴스 조회수(중앙값)'] || '').replace(/^약\s*/, '');
+
+      // 이미 현황판에 올라간 사람이면 그 줄에 업체 정보만 붙여요
+      var hit = ig && out.filter(function (x) {
+        return !x.prospect && x.branch === src.branch && x.kind === '인플루언서' &&
+          [x.sns, x.memo, x.link].join(' ').toLowerCase().indexOf(ig.toLowerCase()) >= 0;
+      })[0];
+      if (hit) {
+        if (!hit.agency) hit.agency = src.vendor;
+        hit.channel = '외주 소싱';
+        if (!hit.fee) hit.fee = fee;
+        if (!hit.second) hit.second = second;
+        if (hit.followers === '') hit.followers = followers;
+        if (!hit.views) hit.views = views;
+        return;
+      }
+
+      var check = String(r['진행 가능 여부'] || '').trim();
+      var go = String(r['진행 여부'] || '').trim();
+      var prog = String(r['진행 상태'] || '').trim();
+      var memo = [r['비고'], r['진행 취소&미선정 사유']].filter(String).join(' · ');
+      var status = '검토 대기', raw = check || '업체 후보', date = '', time = '';
+      var booked = bookedAt_(r['비고'], today);
+      if (/불가|거절|취소|미선정|^x$/i.test(check + ' ' + go)) { status = '제외'; raw = go || check; }
+      else if (/업로드|편집|촬영 완료/.test(prog)) { status = '촬영 완료'; raw = prog; }
+      else if (/일정 확정/.test(prog) || booked) {
+        status = '일정 확정'; raw = prog || '예약 완료';
+        if (booked) { date = booked.date; time = booked.time; if (date < today) status = '촬영 완료'; }
+      }
+      else if (isTrue_(r['병원 선정']) || /진행|확정|선정|^o$/i.test(go) || /섭외 확정/.test(prog)) { status = '일정 조율'; raw = prog || go || '병원 선정'; }
+      else if (check === '가능') { raw = '업체 확인: 진행 가능'; }
+
+      out.push(row_({
+        id: 'V' + key.replace(/[^0-9A-Za-z가-힣._|-]/g, ''), branch: src.branch, kind: '인플루언서', center: center,
+        name: acct || '@' + ig, status: status, raw: raw, date: date, time: time,
+        memo: memo, avail: [ig && acct ? '@' + ig : '', r['촬영 가능 일정'] ? '가능 일정: ' + r['촬영 가능 일정'] : ''].filter(String).join(' · '),
+        sns: ig ? 'https://www.instagram.com/' + ig + '/' : safeUrl_(url),
+        source: src.vendor + ' · ' + src.tab, channel: '외주 소싱', agency: src.vendor, prospect: true,
+        followers: followers, fee: fee, views: views, second: second,
+      }));
+    });
+  });
+  return out;
 }

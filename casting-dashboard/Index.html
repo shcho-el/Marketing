@@ -107,6 +107,12 @@ body[data-tab="calendar"] .t2 { display: none !important; }
 body[data-tab="pool"] .np { display: none !important; }
 body[data-tab="applicants"] .nc { display: none !important; }
 body[data-tab="ai"] .na { display: none !important; }
+body[data-tab="vendor"] .nv { display: none !important; }
+body:not([data-tab="vendor"]) .ov { display: none !important; }
+#venSections .fee { display: block; font-weight: 700; white-space: pre-line; }
+#venSections td .raw { display: block; font-size: 12.5px; color: var(--muted); margin-top: 3px; white-space: pre-line; }
+#venSections td.memo { white-space: pre-line; }
+#venSections td[data-l="업체"], #venSections td[data-l="센터"] { white-space: nowrap; }
 
 /* 카드 */
 .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; }
@@ -217,6 +223,8 @@ td.d b { font-weight: 800; }
   .tabs button .n { font-size: 12px; min-width: 22px; padding: 2px 6px; }
   .tabs button .n small { display: none; }
   .tabs .lg { display: none; }
+  .tabs button[aria-selected="false"] .n { display: none; }
+  .tabs button { padding-left: 2px; padding-right: 2px; }
   .day { min-height: 64px; padding: 3px; }
   .day.lo { min-height: 40px; }
   .more .mt { display: none; }
@@ -331,10 +339,11 @@ header.top .brand { gap: 20px; }
   <a class="btn" id="lnJongno" hidden rel="noopener">종로 현황판</a>
   <a class="btn" id="lnSongdo" hidden rel="noopener">송도 현황판</a>
   <nav class="tabs" role="tablist" aria-label="화면">
-    <button type="button" role="tab" id="tab-calendar" data-tab="calendar" aria-selected="true"><span class="lg">촬영 </span>캘린더<span class="n" id="nCal"></span></button>
-    <button type="button" role="tab" id="tab-applicants" data-tab="applicants" aria-selected="false">지원자<span class="lg"> 전체</span><span class="n" id="nApp"></span></button>
-    <button type="button" role="tab" id="tab-ai" data-tab="ai" aria-selected="false">AI 영상<span class="lg"> 제작</span><span class="n" id="nAi"></span></button>
-    <button type="button" role="tab" id="tab-pool" data-tab="pool" aria-selected="false"><span class="lg">자체 </span>소싱<span class="lg"> 리스트</span><span class="n" id="nPool"></span></button>
+    <button type="button" role="tab" id="tab-calendar" data-tab="calendar" aria-selected="true"><span class="t"><span class="lg">촬영 </span>캘린더</span><span class="n" id="nCal"></span></button>
+    <button type="button" role="tab" id="tab-applicants" data-tab="applicants" aria-selected="false"><span class="t">지원자<span class="lg"> 전체</span></span><span class="n" id="nApp"></span></button>
+    <button type="button" role="tab" id="tab-vendor" data-tab="vendor" aria-selected="false"><span class="t">외주<span class="lg">사 소싱 리스트</span></span><span class="n" id="nVen"></span></button>
+    <button type="button" role="tab" id="tab-pool" data-tab="pool" aria-selected="false"><span class="t">자체<span class="lg"> 소싱 리스트</span></span><span class="n" id="nPool"></span></button>
+    <button type="button" role="tab" id="tab-ai" data-tab="ai" aria-selected="false"><span class="t">AI<span class="lg"> 영상 제작</span></span><span class="n" id="nAi"></span></button>
   </nav>
 </div></header>
 
@@ -342,15 +351,16 @@ header.top .brand { gap: 20px; }
   <p class="lede" id="lede">—</p>
   <div id="alerts"></div>
   <section class="kpis" id="kpis" aria-label="요약"></section>
-  <div class="stline t2 np na" id="stline" aria-label="상태별 인원"></div>
+  <div class="stline t2 np na nv" id="stline" aria-label="상태별 인원"></div>
 
   <div class="bar" role="search">
     <div class="seg np na" id="segBranch"><button data-v="" class="on">전체 지점</button><button data-v="종로">종로</button><button data-v="송도">송도</button></div>
-    <div class="seg np na" id="segCh"><button data-v="" class="on">전체 경로</button><button data-v="자체 지원">자체 지원</button><button data-v="자체 소싱" class="nc">자체 소싱</button><button data-v="외주 소싱">외주 소싱</button></div>
+    <div class="seg np na nv nc" id="segCh"><button data-v="" class="on">전체 경로</button><button data-v="자체 지원">자체 지원</button><button data-v="자체 소싱" class="nc">자체 소싱</button><button data-v="외주 소싱">외주 소싱</button></div>
     <select id="fCenter" class="np" aria-label="센터"><option value="">전체 센터</option></select>
-    <select id="fStatus" class="t2 np na" aria-label="상태"><option value="">전체 상태</option></select>
+    <select id="fVendor" class="ov" aria-label="업체"><option value="">전체 업체</option></select>
+    <select id="fStatus" class="t2 np na nv" aria-label="상태"><option value="">전체 상태</option></select>
     <input type="search" id="fQ" class="t2" placeholder="이름 · 연락처 · 메모 · 업체 검색" aria-label="검색">
-    <label class="chk t2 np na"><input type="checkbox" id="fOff">보류·제외 포함</label>
+    <label class="chk t2 np na nv"><input type="checkbox" id="fOff">보류·제외 포함</label>
     <span class="sp"></span>
     <span class="count" id="count"></span>
     <button type="button" class="btn xl t2 na" id="btnXlsx" title="지금 화면에 보이는 목록(필터 적용)을 엑셀 파일로 받아요">엑셀 다운로드</button>
@@ -381,12 +391,16 @@ header.top .brand { gap: 20px; }
     <div id="sections"></div>
   </div>
 
-  <div id="pane-ai" role="tabpanel" aria-labelledby="tab-ai" hidden>
-    <div id="aiSections"></div>
+  <div id="pane-vendor" role="tabpanel" aria-labelledby="tab-vendor" hidden>
+    <div id="venSections"></div>
   </div>
 
   <div id="pane-pool" role="tabpanel" aria-labelledby="tab-pool" hidden>
     <div id="poolSections"></div>
+  </div>
+
+  <div id="pane-ai" role="tabpanel" aria-labelledby="tab-ai" hidden>
+    <div id="aiSections"></div>
   </div>
 </main>
 <footer class="foot"><div class="wrap">
@@ -408,7 +422,7 @@ header.top .brand { gap: 20px; }
   var SORT = { k: 'status', dir: 1 };
   var VIEW = { y: 0, m: 0, init: false };
   var TAB = 'calendar';
-  var TABS = ['calendar', 'applicants', 'ai', 'pool'];
+  var TABS = ['calendar', 'applicants', 'vendor', 'pool', 'ai'];
   var POOL = { dm: '' };
   var AIF = { kind: '' };
   /** 엑셀 다운로드할 목록 (탭을 그릴 때마다 지금 보이는 목록으로 바꿔요) */
@@ -417,10 +431,13 @@ header.top .brand { gap: 20px; }
   /** 지원자·촬영 (소싱 리스트 후보 빼고) */
   var base = function () { return DATA.rows.filter(function (r) { return !r.prospect; }); };
   /** 지원자 탭: 자체 지원 · 외주 소싱 (자체 소싱은 소싱 리스트 탭으로) */
-  var apps = function () { return base().filter(function (r) { return r.channel !== '자체 소싱'; }); };
-  var APP_CH = ['자체 지원', '외주 소싱'];
+  var apps = function () { return base().filter(function (r) { return r.channel === '자체 지원'; }); };
+  var APP_CH = ['자체 지원'];
+  /** 외주사 소싱 리스트: 업체 후보 + 현황판에 올라간 외주 소싱 */
+  var vend = function () { return DATA.rows.filter(function (r) { return r.channel === '외주 소싱'; }); };
+  var VEN = { g: '', vendor: '' };
   /** 송도 자체 소싱 리스트 후보 */
-  var pool = function () { return DATA.rows.filter(function (r) { return r.prospect; }); };
+  var pool = function () { return DATA.rows.filter(function (r) { return r.prospect && r.channel === '자체 소싱'; }); };
   /** 자체 소싱으로 섭외가 진행 중인 사람 (현황판에 올라간 인플루언서 등) */
   var live = function () { return base().filter(function (r) { return r.channel === '자체 소싱'; }); };
   var $ = function (s) { return document.querySelector(s); };
@@ -468,6 +485,10 @@ header.top .brand { gap: 20px; }
     DATA.rows.forEach(function (r) { String(r.center).split('+').forEach(function (c) { if (c && centers.indexOf(c) < 0) centers.push(c); }); });
     $('#fCenter').innerHTML = '<option value="">전체 센터</option>' + centers.map(function (c) { return '<option' + (F.center === c ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('');
     $('#fStatus').innerHTML = '<option value="">전체 상태</option>' + ST.map(function (s) { return '<option' + (F.status === s ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('');
+    var vendors = [];
+    vend().forEach(function (r) { var a = r.agency || '업체 미기재'; if (vendors.indexOf(a) < 0) vendors.push(a); });
+    if (VEN.vendor && vendors.indexOf(VEN.vendor) < 0) VEN.vendor = '';
+    $('#fVendor').innerHTML = '<option value="">전체 업체</option>' + vendors.map(function (v) { return '<option' + (VEN.vendor === v ? ' selected' : '') + '>' + esc(v) + '</option>'; }).join('');
     if (setupDone) return;
     setupDone = true;
     [['#segBranch', 'branch'], ['#segCh', 'ch']].forEach(function (p) {
@@ -477,6 +498,7 @@ header.top .brand { gap: 20px; }
       });
     });
     $('#fCenter').onchange = function () { F.center = this.value; render(); };
+    $('#fVendor').onchange = function () { VEN.vendor = this.value; render(); };
     $('#fStatus').onchange = function () { setStatus(this.value); render(); };
     $('#fQ').oninput = function () { F.q = this.value.trim().toLowerCase(); render(); };
     $('#fOff').onchange = function () { F.off = this.checked; render(); };
@@ -530,15 +552,17 @@ header.top .brand { gap: 20px; }
     $('#pane-applicants').hidden = TAB !== 'applicants';
     $('#pane-pool').hidden = TAB !== 'pool';
     $('#pane-ai').hidden = TAB !== 'ai';
+    $('#pane-vendor').hidden = TAB !== 'vendor';
     $('#stamp').textContent = '오늘 ' + fmtD(DATA.today) + ' · 동기화 ' + (DATA.fetchedAt || '').slice(11);
     $('#alerts').innerHTML = (DATA.errors || []).map(function (e) { return '<p class="alert">' + esc(e) + '</p>'; }).join('');
     var shots = base().filter(function (r) { return r.date && SHOT.indexOf(r.status) >= 0; });
     var badge = function (id, n, u) { $(id).innerHTML = n + '<small>' + u + '</small>'; };
     badge('#nCal', shots.filter(function (r) { return r.status === '일정 확정' && r.date >= DATA.today; }).length, '건');
     badge('#nApp', apps().length, '건');
+    badge('#nVen', vend().length, '명');
     badge('#nPool', pool().length + live().length, '명');
     badge('#nAi', (DATA.ai || []).length, '개');
-    if (TAB === 'calendar') renderCalendarTab(shots.filter(scope)); else if (TAB === 'pool') renderPoolTab(); else if (TAB === 'ai') renderAiTab(); else renderApplicantsTab();
+    if (TAB === 'calendar') renderCalendarTab(shots.filter(scope)); else if (TAB === 'pool') renderPoolTab(); else if (TAB === 'ai') renderAiTab(); else if (TAB === 'vendor') renderVendorTab(); else renderApplicantsTab();
   }
 
   /* ---------- 탭 1: 확정 촬영 캘린더 ---------- */
@@ -619,10 +643,11 @@ header.top .brand { gap: 20px; }
   function openPerson(id) {
     setStatus(''); F.q = ''; $('#fQ').value = '';
     var p = DATA.rows.filter(function (r) { return r.id === id; })[0];
-    var toPool = p && p.channel === '자체 소싱';
+    var toPool = p && p.channel === '자체 소싱', toVen = p && p.channel === '외주 소싱';
     if (toPool) POOL.dm = '';
-    go(toPool ? 'pool' : 'applicants');
-    var tr = document.querySelector((toPool ? '#poolSections' : '#sections') + ' tr[data-id="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"]');
+    if (toVen) { VEN.g = ''; VEN.vendor = ''; $('#fVendor').value = ''; }
+    go(toPool ? 'pool' : toVen ? 'vendor' : 'applicants');
+    var tr = document.querySelector((toPool ? '#poolSections' : toVen ? '#venSections' : '#sections') + ' tr[data-id="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"]');
     if (!tr) return;
     tr.classList.add('hl');
     tr.scrollIntoView({ block: 'center' });
@@ -631,7 +656,7 @@ header.top .brand { gap: 20px; }
 
   /* ---------- 탭 2: 지원자 전체 ---------- */
   function renderApplicantsTab() {
-    if (F.ch === '자체 소싱') setSeg('ch', '');
+    if (F.ch) setSeg('ch', '');
     var inScope = apps().filter(scope);
     var list = apps().filter(match);
     // 숫자도 아래 명단과 같은 기준으로 세요: '보류·제외 포함'을 끄면 보류·제외는 빼요.
@@ -640,8 +665,8 @@ header.top .brand { gap: 20px; }
     var chOf = function (c) { return by(shown, 'channel', c); };
     var agencies = {};
     chOf('외주 소싱').forEach(function (r) { var a = r.agency || '업체 미기재'; agencies[a] = (agencies[a] || 0) + 1; });
-    $('#lede').innerHTML = '지원자는 <b>' + people(shown) + '명</b>(지원서 ' + shown.length + '건)이에요' + (F.off || !hiddenN ? '' : ' · 보류·제외 ' + hiddenN + '건은 빼고 셌어요') + '. 자체 지원 모델 <b>' + people(chOf('자체 지원')) +
-      '명</b>(' + chOf('자체 지원').length + '건), 외주 소싱 인플루언서 <b>' + people(chOf('외주 소싱')) + '명</b>이고, 아직 검토 전인 자체 지원은 <b>' + by(chOf('자체 지원'), 'status', '검토 대기').length + '건</b>이에요.';
+    $('#lede').innerHTML = '자체 지원 모델은 <b>' + people(shown) + '명</b>(지원서 ' + shown.length + '건)이에요' + (F.off || !hiddenN ? '' : ' · 보류·제외 ' + hiddenN + '건은 빼고 셌어요') +
+      '. 아직 검토 전인 지원은 <b>' + by(shown, 'status', '검토 대기').length + '건</b>이에요. 업체를 통한 인플루언서는 <b>외주사 소싱 리스트</b> 탭에서 봐요.';
 
     $('#kpis').innerHTML = APP_CH.map(function (c) {
       var l = chOf(c), info = CH_INFO[c] || { title: c, ds: '' };
@@ -724,6 +749,72 @@ header.top .brand { gap: 20px; }
             '<td class="memo" data-l="비고">' + esc(r.note) + '</td></tr>';
         }).join('') + '</tbody></table></div></section>';
     }).join('') : '<p class="empty">조건에 맞는 영상이 없어요.</p>';
+  }
+
+  /* ---------- 탭: 외주사 소싱 리스트 (업체가 보내준 인플루언서 후보 + 현황판의 외주 소싱) ---------- */
+  var VEN_GROUPS = [
+    { v: 'todo', title: '업체 후보 · 선정 전', ds: '업체가 리스트업한 후보예요. 선정하면 기존 현황판에 올려 주세요', pc: 'var(--s0)', st: ['검토 대기'] },
+    { v: 'go', title: '선정 · 섭외 진행 중', ds: '선정돼서 일정을 잡는 중이거나 촬영을 앞둔 사람', pc: 'var(--s3)', st: ['연락 중', '일정 조율', '일정 확정'] },
+    { v: 'done', title: '섭외 · 촬영 완료', ds: '촬영까지 마친 사람', pc: 'var(--s4)', st: ['촬영 완료'] },
+    { v: 'off', title: '진행 안 함', ds: '업체 확인 불가 · 취소 · 미선정 · 보류', pc: 'var(--s6)', st: ['보류', '제외'] },
+  ];
+  function renderVendorTab() {
+    var all = vend().filter(function (r) {
+      return (!F.branch || r.branch === F.branch) && (!F.center || String(r.center).split('+').indexOf(F.center) >= 0) && (!VEN.vendor || (r.agency || '업체 미기재') === VEN.vendor);
+    });
+    var vendors = [];
+    all.forEach(function (r) { var a = r.agency || '업체 미기재'; if (vendors.indexOf(a) < 0) vendors.push(a); });
+    var inG = function (l, g) { return l.filter(function (r) { return g.st.indexOf(r.status) >= 0; }); };
+    var byV = function (l) { return vendors.map(function (v) { var n = l.filter(function (r) { return (r.agency || '업체 미기재') === v; }).length; return n ? '<span>' + esc(v) + ' ' + n + '</span>' : ''; }).join(''); };
+    var cand = all.filter(function (r) { return r.prospect; });
+    var g = {}; VEN_GROUPS.forEach(function (x) { g[x.v] = inG(all, x); });
+    $('#lede').innerHTML = '업체가 보내준 후보 리스트에 <b>' + cand.length + '명</b>이 있어요(' + vendors.filter(function (v) { return cand.some(function (r) { return r.agency === v; }); }).map(function (v) { return esc(v) + ' ' + by(cand, 'agency', v).length; }).join(' · ') + '). ' +
+      '선정한 사람은 기존처럼 종로 인플루언서 탭 · 송도 현황에 올리면 <b>선정 · 섭외 진행 중</b>(지금 <b>' + g.go.length + '명</b>)으로 옮겨가고, 촬영을 마치면 <b>섭외 · 촬영 완료</b>(<b>' + g.done.length + '명</b>)로 가요.';
+    $('#kpis').innerHTML = [{ v: '', title: '외주 소싱 전체', ds: '업체 후보 + 현황판의 외주 소싱', pc: 'var(--c1)', rows: all }].concat(VEN_GROUPS.slice(0, 3).map(function (x) { return { v: x.v, title: x.title, ds: x.v === 'todo' ? '업체 리스트에만 있는 사람' : x.ds, pc: x.pc, rows: g[x.v] }; })).map(function (k) {
+      return '<button type="button" class="kpi' + (VEN.g === k.v ? ' on' : '') + '" data-v="' + k.v + '" style="--pc:' + k.pc + '" aria-pressed="' + (VEN.g === k.v) + '"><span class="lb">' + k.title + '</span><span class="ds">' + k.ds + '</span>' +
+        '<span class="n">' + k.rows.length + '<small>명</small></span><span class="split">' + byV(k.rows) + '</span></button>';
+    }).join('');
+    $('#kpis').querySelectorAll('.kpi').forEach(function (b) { b.onclick = function () { VEN.g = VEN.g === b.dataset.v ? '' : b.dataset.v; render(); }; });
+    var list = all.filter(function (r) {
+      return !F.q || [r.name, r.avail, r.sns, r.phone, digits(r.phone), r.memo, r.agency, r.center, r.raw, r.fee].join(' ').toLowerCase().indexOf(F.q) >= 0;
+    });
+    var groups = VEN_GROUPS.filter(function (x) { return !VEN.g || VEN.g === x.v; }).map(function (x) {
+      var rows = inG(list, x).slice().sort(x.v === 'todo' || x.v === 'off'
+        ? function (a, b) { return (a.agency + a.center).localeCompare(b.agency + b.center, 'ko') || ((b.followers === '' ? -1 : b.followers) - (a.followers === '' ? -1 : a.followers)); }
+        : bySort);
+      return { g: x, rows: rows };
+    });
+    $('#count').textContent = groups.reduce(function (n, x) { return n + x.rows.length; }, 0) + '명 표시';
+    EXPORT = {
+      file: '외주사_소싱_리스트', sheet: '외주 소싱',
+      head: ['묶음', '지점', '상태', '상세', '이름', '업체', '센터', '팔로워(만)', '릴스 조회수', '진행 비용', '2차 활용', '촬영일', '시간', '연락처', '메모', '인스타 · 가능 일정', '인스타', '자료', '리스트'],
+      rows: [].concat.apply([], groups.map(function (x) {
+        return x.rows.map(function (r) {
+          return [x.g.title, r.branch, r.status, r.raw, r.name, r.agency, r.center, r.followers === '' ? '' : r.followers, r.views, r.fee, r.second, r.date, r.time, r.phone, r.memo, r.avail, r.sns, r.link, r.source || (r.prospect ? '' : '현황판')];
+        });
+      })),
+    };
+    $('#venSections').innerHTML = groups.map(function (x) {
+      return '<section class="card sec" style="--pc:' + x.g.pc + '"><h2><span class="ttl">' + x.g.title + '</span><span class="cnt">' + x.rows.length + '명</span><span class="ds">' + x.g.ds + '</span></h2>' +
+        '<div class="tblwrap"><table><thead><tr><th>지점</th><th>상태</th><th>이름</th><th>업체</th><th>센터</th><th>팔로워</th><th>비용 · 2차 활용</th><th>촬영일</th><th>메모</th></tr></thead><tbody>' +
+        (x.rows.length ? x.rows.map(venRow).join('') : '<tr><td colspan="9" class="empty">' + (x.g.v === 'todo' ? '조건에 맞는 후보가 없어요.' : '아직 없어요.') + '</td></tr>') + '</tbody></table></div></section>';
+    }).join('');
+  }
+  function venRow(r) {
+    var links = [['인스타', r.sns], ['종로 촬영', shootUrl(r)], [/youtu/.test(r.link) ? '유튜브' : '자료', r.link]].filter(function (p) { return /^https:\/\//.test(p[1] || ''); })
+      .map(function (p) { return '<a href="' + esc(p[1]) + '" rel="noopener noreferrer">' + p[0] + ' ↗</a>'; }).join('');
+    var sub = r.raw && r.raw !== r.status && r.raw !== '업체 후보' ? r.raw : '';
+    var info = [r.avail, r.phone].filter(String).join(' · ');
+    return '<tr data-id="' + esc(r.id) + '">' +
+      '<td class="b"><span class="br" data-b="' + esc(r.branch) + '">' + esc(r.branch) + '</span></td>' +
+      '<td class="st"><span class="pill" data-st="' + stIdx(r.status) + '">' + esc(r.prospect && r.status === '검토 대기' ? '후보' : r.status) + '</span>' + (sub ? '<span class="raw">' + esc(sub) + '</span>' : '') + '</td>' +
+      '<td class="nm"><span class="who">' + esc(r.name) + '</span>' + (info ? '<span class="age">' + esc(info) + '</span>' : '') + (links ? '<span class="links">' + links + '</span>' : '') + '</td>' +
+      '<td data-l="업체">' + esc(r.agency || '업체 미기재') + '</td>' +
+      '<td data-l="센터">' + esc(String(r.center || '').split('+').filter(String).join(' · ')) + '</td>' +
+      '<td class="num" data-l="팔로워">' + (r.followers !== '' ? '<b>' + esc(r.followers) + '</b>만' : '') + (r.views ? '<span class="raw">릴스 ' + esc(r.views) + '</span>' : '') + '</td>' +
+      '<td data-l="비용">' + (r.fee ? '<span class="fee">' + esc(r.fee) + '</span>' : '') + (r.second ? '<span class="raw">' + esc(r.second) + '</span>' : '') + '</td>' +
+      '<td class="num d" data-l="촬영일">' + (r.date ? '<b>' + esc(fmtD(r.date)) + '</b>' + (r.time ? ' ' + esc(r.time) : '') : '') + '</td>' +
+      '<td class="memo" data-l="메모">' + esc(r.memo) + '</td></tr>';
   }
 
   /* ---------- 탭 3: 자체 소싱 리스트 (송도 인스타 DM 섭외 대상) ---------- */
