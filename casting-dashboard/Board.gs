@@ -409,7 +409,44 @@ function buildBoard_(t, today) {
   try { attachShootFolders_(rows, t.folders || []); } catch (e) { errors.push('촬영 소스 폴더: ' + (e && e.message || e)); }
   var ai = [];
   try { ai = buildAi_(t); } catch (e) { errors.push('AI 영상: ' + (e && e.message || e)); }
-  return { rows: rows, ai: ai, errors: errors, statuses: STATUSES, channels: CHANNELS, today: today };
+  var winners = [];
+  try { winners = buildWinners_(t.winners || [], rows); } catch (e) { errors.push('위너소재 레퍼런스: ' + (e && e.message || e)); }
+  return { rows: rows, ai: ai, winners: winners, errors: errors, statuses: STATUSES, channels: CHANNELS, today: today };
+}
+
+/* ---------- 위너소재 레퍼런스 (드라이브 폴더의 영상) ---------- */
+/**
+ * files: [{ group: '롱래스팅/위너소재/2612', sub: '12월 1주차 슈퍼 위너소재', name: '롱래스팅.대형센터.양체린인플.김승연.261202.v2(송도).mp4',
+ *           id, url, mime, updated: 'yyyy-MM-dd', size }]
+ * 파일 이름에서 모델 · 날짜 · 버전 · 지점을 읽고, 현황판에 같은 이름이 있으면 그 사람과 이어 줘요.
+ */
+function buildWinners_(files, rows) {
+  var people = {};
+  rows.forEach(function (r) {
+    var k = normName_(r.name);
+    (people[k] = people[k] || []).push(r);
+  });
+  // 같은 이름이면 현황판에 올라간 사람(후보 아님)을 먼저
+  Object.keys(people).forEach(function (k) { people[k].sort(function (a, b) { return (a.prospect ? 1 : 0) - (b.prospect ? 1 : 0); }); });
+  return files.filter(function (f) { return f && f.id && /^https:\/\//.test(f.url || ''); }).map(function (f) {
+    var g = String(f.group || '').split('/').map(function (x) { return x.trim(); });
+    var center = g[0] || '기타';
+    var label = g.slice(1).join(' · ');
+    var base = String(f.name || '').replace(/\.(mp4|mov|m4v|webm|avi|jpe?g|png|gif)$/i, '');
+    var mm = /(?:^|[^가-힣])([가-힣]{2,4})\s?(모델|인플루언서|인플)/.exec(base);
+    var model = mm ? mm[1] : '';
+    var d8 = /(?:^|[^\d])(20\d{2})(\d{2})(\d{2})(?!\d)/.exec(base), d6 = /(?:^|[^\d])(\d{2})(\d{2})(\d{2})(?!\d)/.exec(base);
+    var date = d8 ? d8[1] + '-' + d8[2] + '-' + d8[3] : d6 && +d6[2] >= 1 && +d6[2] <= 12 && +d6[3] >= 1 && +d6[3] <= 31 ? '20' + d6[1] + '-' + d6[2] + '-' + d6[3] : '';
+    var v = /\.v(\d+)/i.exec(base);
+    var br = /송도/.test(base) && /종로/.test(base) ? '' : /송도/.test(base) ? '송도' : /종로/.test(base) ? '종로' : '';
+    var who = model && (people[model] || []).filter(function (r) { return !br || r.branch === br; });
+    return {
+      id: f.id, name: base, center: center, label: label, sub: f.sub || '', url: f.url, mime: f.mime || '',
+      date: date, updated: f.updated || '', version: v ? 'v' + v[1] : '', branch: br,
+      model: model, modelKind: mm ? (mm[2] === '모델' ? '모델' : '인플루언서') : '', person: who && who.length ? who[0].id : '',
+      planned: /예정/.test(f.group || ''), size: f.size || 0,
+    };
+  }).sort(function (a, b) { return String(b.date || b.updated).localeCompare(String(a.date || a.updated)); });
 }
 
 /* ---------- AI 영상 제작 (종로 시트 '힉스필드' 탭) ---------- */
@@ -574,6 +611,10 @@ function buildVendors_(t, rows, today) {
  */
 function parseShootFolder_(title) {
   var t = String(title || '');
+  // 송도: '이새롬님/발톱인플/261203' (이름님/센터/YYMMDD)
+  var s = /^\s*([가-힣]{2,5})\s*님\s*\/\s*([^/]*)\/\s*(\d{2})(\d{2})(\d{2})\b/.exec(t);
+  if (s) return { name: s[1], date: '20' + s[3] + '-' + s[4] + '-' + s[5] };
+  // 종로: '(모델_김동연)_26.12.09', '인플루언서 유진님 …'
   var m = /(?:모델|인플루언서|인플)[\s_]+([가-힣]{2,5}?)(?:\s*님)?(?=[)\s_]|$)/.exec(t);
   if (!m) return null;
   var d = /(\d{2})\.(\d{1,2})\.(\d{1,2})/.exec(t);

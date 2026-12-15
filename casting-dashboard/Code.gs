@@ -118,7 +118,7 @@ function getData() {
           var c = it.next();
           var title = c.getName();
           out.push({ branch: f.branch || '', center: f.center || '', title: title, url: c.getUrl() });
-          if (depth < 1 && !/(모델|인플루언서|인플)[\s_]+[가-힣]/.test(title)) walk(c, depth + 1);
+          if (depth < 1 && !/(모델|인플루언서|인플)[\s_]+[가-힣]|^[가-힣]{2,5}\s*님\s*\//.test(title)) walk(c, depth + 1);
         }
       };
       walk(DriveApp.getFolderById(f.id), 0);
@@ -128,12 +128,39 @@ function getData() {
   });
   delete t._fd;
 
+  // 위너소재 레퍼런스: 센터별 폴더(롱래스팅/위너소재/2612 …) 안의 영상 (하위 폴더 두 단계까지)
+  t.winners = [];
+  if (CONFIG.WINNER_FOLDER) {
+    read('winners', '위너소재 레퍼런스 폴더', function () {
+      var out = [];
+      var walk = function (folder, group, sub, depth) {
+        var files = folder.getFiles();
+        while (files.hasNext()) {
+          var f = files.next();
+          var mime = f.getMimeType();
+          if (!/^(video|image)\//.test(mime)) continue;
+          out.push({ group: group, sub: sub, name: f.getName(), id: f.getId(), url: f.getUrl(), mime: mime,
+            updated: Utilities.formatDate(f.getLastUpdated(), TZ, 'yyyy-MM-dd'), size: f.getSize() });
+        }
+        if (depth >= 2) return;
+        var it = folder.getFolders();
+        while (it.hasNext()) {
+          var c = it.next();
+          walk(c, group || c.getName(), group ? (sub ? sub + ' / ' : '') + c.getName() : '', depth + 1);
+        }
+      };
+      walk(DriveApp.getFolderById(CONFIG.WINNER_FOLDER), '', '', 0);
+      return out;
+    });
+  }
+
   t.agencies = CONFIG.AGENCIES || [];
   var board = buildBoard_(t, today);
   board.errors = errors.concat(board.errors);
   board.fetchedAt = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm');
   board.links = { jongno: CONFIG.JONGNO_URL || '', songdo: CONFIG.SONGDO_URL || '' };
   board.logo = CONFIG.LOGO_URL || '';
+  board.links.winner = CONFIG.WINNER_FOLDER ? 'https://drive.google.com/drive/folders/' + CONFIG.WINNER_FOLDER : '';
   try { cache.put('board', JSON.stringify(board), CACHE_SECONDS); } catch (e) { /* 크면 캐시 생략 */ }
   return board;
 }

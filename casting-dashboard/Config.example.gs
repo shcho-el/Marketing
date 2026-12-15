@@ -26,6 +26,8 @@ var CONFIG = {
     // { branch: '종로', center: '발톱', id: '폴더 ID' },
     // { branch: '종로', center: '', label: '인플루언서', id: '폴더 ID' },  // center를 비우면 폴더 이름(눈썹·두피케어)으로 정해요
   ],
+  // 위너소재 레퍼런스 탭이 읽는 드라이브 폴더 ID (안에 '센터/위너소재/2612' 같은 폴더와 영상)
+  WINNER_FOLDER: '',
   VENDOR_SOURCES: [
     // { vendor: '에그글로벌', branch: '송도', id: '시트 ID' },
     // { vendor: '에그글로벌', branch: '종로', id: '시트 ID', tabs: ['체험단_모집리스트'], center: '롱래스팅' },
