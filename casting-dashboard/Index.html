@@ -688,10 +688,10 @@ header.top .brand { gap: 20px; }
     var chans = F.ch ? [F.ch] : APP_CH;
     EXPORT = {
       file: '지원자', sheet: '지원자',
-      head: ['섭외 경로', '지점', '상태', '원래 상태', '이름', '구분', '센터', '촬영일', '시간', '나이', '성별', '연락처', '지원일', '출처', '업체', '메모', '가능 일정', '종로 촬영', '자료', 'SNS'],
+      head: ['섭외 경로', '지점', '상태', '원래 상태', '이름', '구분', '센터', '촬영일', '시간', '나이', '성별', '연락처', '지원일', '출처', '업체', '메모', '가능 일정', '촬영 소스', '종로 촬영', '자료', 'SNS'],
       rows: [].concat.apply([], chans.map(function (c) { return sortRows(by(list, 'channel', c)); })).map(function (r) {
         return [r.channel, r.branch, r.status, [r.raw, r.stage].filter(String).join(' · '), r.name, r.kind, String(r.center || '').split('+').join(' · '), r.date, r.time,
-          r.age === '' ? '' : Number(r.age), r.gender, r.phone, r.applied, r.source, r.agency, r.memo, r.avail, shootUrl(r), r.link, r.sns];
+          r.age === '' ? '' : Number(r.age), r.gender, r.phone, r.applied, r.source, r.agency, r.memo, r.avail, r.src, shootUrl(r), r.link, r.sns];
       }),
     };
     $('#sections').innerHTML = chans.map(function (c) {
@@ -787,10 +787,10 @@ header.top .brand { gap: 20px; }
     $('#count').textContent = groups.reduce(function (n, x) { return n + x.rows.length; }, 0) + '명 표시';
     EXPORT = {
       file: '외주사_소싱_리스트', sheet: '외주 소싱',
-      head: ['묶음', '지점', '상태', '상세', '이름', '업체', '센터', '팔로워(만)', '릴스 조회수', '진행 비용', '2차 활용', '촬영일', '시간', '연락처', '메모', '인스타 · 가능 일정', '인스타', '자료', '리스트'],
+      head: ['묶음', '지점', '상태', '상세', '이름', '업체', '센터', '팔로워(만)', '릴스 조회수', '진행 비용', '2차 활용', '촬영일', '시간', '연락처', '메모', '인스타 · 가능 일정', '촬영 소스', '인스타', '자료', '리스트'],
       rows: [].concat.apply([], groups.map(function (x) {
         return x.rows.map(function (r) {
-          return [x.g.title, r.branch, r.status, r.raw, r.name, r.agency, r.center, r.followers === '' ? '' : r.followers, r.views, r.fee, r.second, r.date, r.time, r.phone, r.memo, r.avail, r.sns, r.link, r.source || (r.prospect ? '' : '현황판')];
+          return [x.g.title, r.branch, r.status, r.raw, r.name, r.agency, r.center, r.followers === '' ? '' : r.followers, r.views, r.fee, r.second, r.date, r.time, r.phone, r.memo, r.avail, r.src, r.sns, r.link, r.source || (r.prospect ? '' : '현황판')];
         });
       })),
     };
@@ -801,7 +801,7 @@ header.top .brand { gap: 20px; }
     }).join('');
   }
   function venRow(r) {
-    var links = [['인스타', r.sns], ['종로 촬영', shootUrl(r)], [/youtu/.test(r.link) ? '유튜브' : '자료', r.link]].filter(function (p) { return /^https:\/\//.test(p[1] || ''); })
+    var links = [['촬영 소스', r.src], ['인스타', r.sns], ['종로 촬영', shootUrl(r)], [/youtu/.test(r.link) ? '유튜브' : '자료', r.link]].filter(function (p) { return /^https:\/\//.test(p[1] || ''); })
       .map(function (p) { return '<a href="' + esc(p[1]) + '" rel="noopener noreferrer">' + p[0] + ' ↗</a>'; }).join('');
     var sub = r.raw && r.raw !== r.status && r.raw !== '업체 후보' ? r.raw : '';
     var info = [r.avail, r.phone].filter(String).join(' · ');
@@ -861,11 +861,11 @@ header.top .brand { gap: 20px; }
         (g.rows.length ? g.rows.map(function (r) { return rowHtml(r, '자체 소싱'); }).join('') : '<tr><td colspan="8" class="empty">아직 없어요.</td></tr>') + '</tbody></table></div></section>';
     }).join('');
     var pHead = function (g, r) {
-      return [g, r.branch, r.status, r.name, r.kind, r.center, r.date, r.time, r.followers === '' || r.followers == null ? '' : r.followers, r.phone, r.source, r.memo, r.avail, r.sns, r.dm, r.link];
+      return [g, r.branch, r.status, r.name, r.kind, r.center, r.date, r.time, r.followers === '' || r.followers == null ? '' : r.followers, r.phone, r.source, r.memo, r.avail, r.sns, r.dm, r.link, r.src];
     };
     EXPORT = {
       file: '자체소싱_리스트', sheet: '자체 소싱',
-      head: ['묶음', '지점', '상태', '이름', '구분', '센터', '촬영일', '시간', '팔로워(만)', '연락처', '리스트 · 출처', '메모', '인스타 · 연락 방법', '인스타', 'DM', '유튜브 · 자료'],
+      head: ['묶음', '지점', '상태', '이름', '구분', '센터', '촬영일', '시간', '팔로워(만)', '연락처', '리스트 · 출처', '메모', '인스타 · 연락 방법', '인스타', 'DM', '유튜브 · 자료', '촬영 소스'],
       rows: [].concat(
         [].concat.apply([], POOL_GROUPS.filter(shown).map(function (g) { return sortPool(grp(list, g)).map(function (r) { return pHead(g.title, r); }); })),
         [].concat.apply([], LIVE_GROUPS.filter(shown).map(function (g) { return g.rows.map(function (r) { return pHead(g.title, r); }); }))),
@@ -894,7 +894,7 @@ header.top .brand { gap: 20px; }
     });
   }
   function poolRow(r) {
-    var links = [['인스타', r.sns], ['DM', r.dm], ['유튜브', r.link]].filter(function (p) { return /^https:\/\//.test(p[1] || ''); })
+    var links = [['촬영 소스', r.src], ['인스타', r.sns], ['DM', r.dm], ['유튜브', r.link]].filter(function (p) { return /^https:\/\//.test(p[1] || ''); })
       .map(function (p) { return '<a href="' + esc(p[1]) + '" rel="noopener noreferrer">' + p[0] + ' ↗</a>'; }).join('');
     return '<tr data-id="' + esc(r.id) + '">' +
       '<td class="nm"><span class="who">' + esc(r.name) + '</span>' + (r.avail ? '<span class="raw muted" style="display:block;font-size:13px;font-weight:500">' + esc(r.avail) + '</span>' : '') + '</td>' +
@@ -933,7 +933,7 @@ header.top .brand { gap: 20px; }
   }
 
   function rowHtml(r, c) {
-    var links = [['종로 촬영', shootUrl(r)], [/youtu/.test(r.link) ? '유튜브' : '자료', r.link], ['SNS', r.sns], ['DM', r.dm]].filter(function (p) { return /^https:\/\//.test(p[1] || ''); })
+    var links = [['촬영 소스', r.src], ['종로 촬영', shootUrl(r)], [/youtu/.test(r.link) ? '유튜브' : '자료', r.link], ['SNS', r.sns], ['DM', r.dm]].filter(function (p) { return /^https:\/\//.test(p[1] || ''); })
       .map(function (p) { return '<a href="' + esc(p[1]) + '" rel="noopener noreferrer">' + p[0] + ' ↗</a>'; }).join('');
     var sub = [r.raw && r.raw !== r.status ? r.raw : '', r.stage].filter(String).join(' · ');
     var c8 = col8(c), v8 = c === '외주 소싱' ? (r.agency || '업체 미기재') : r[c8[0]];

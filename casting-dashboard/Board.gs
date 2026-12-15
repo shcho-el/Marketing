@@ -58,7 +58,7 @@ function row_(o) {
     link: safeUrl_(o.link), sns: safeUrl_(o.sns), source: o.source || '',
     channel: o.channel || '자체 지원', agency: o.agency || '', shoot: o.shoot || '', dm: safeUrl_(o.dm),
     prospect: !!o.prospect, followers: o.followers === undefined ? '' : o.followers,
-    fee: o.fee || '', views: o.views || '', second: o.second || '',
+    fee: o.fee || '', views: o.views || '', second: o.second || '', src: o.src || '',
   };
 }
 
@@ -249,7 +249,7 @@ function buildJongno_(t, today) {
       id: 'JI' + (r['고유ID'] || r['인플루언서명']), branch: '종로', kind: '인플루언서', center: centerName_(r['센터']),
       name: r['인플루언서명'], phone: r['연락처'], status: status, raw: st, date: date, time: hm_(r['시간']),
       memo: r['메모'], stage: c ? c['진행 단계'] : '', shoot: c ? shootId_(c) : '',
-      sns: /^https:\/\//.test(r['인스타']) ? r['인스타'] : (r['인스타'] ? 'https://www.instagram.com/' + r['인스타'].replace(/^@/, '') + '/' : ''),
+      sns: igHandle_(r['인스타']) ? 'https://www.instagram.com/' + igHandle_(r['인스타']) + '/' : safeUrl_(fixUrl_(r['인스타']) || r['인스타']),
       link: r['프로필 링크'], source: '인플루언서 탭',
       channel: r['업체'] ? '외주 소싱' : '자체 소싱', agency: r['업체'],
     });
@@ -345,7 +345,7 @@ function buildSongdo_(t, today) {
 /** 인스타 아이디만 꺼내요 (@ 빼고). 아이디 모양이 아니면 '' */
 function igHandle_(v) {
   v = String(v || '').trim();
-  var m = /(?:instagram\.com|ig\.me\/m)\/([A-Za-z0-9._]+)/.exec(v);
+  var m = /(?:instagram\.com|ig\.me\/m)\/@?([A-Za-z0-9._]+)/.exec(v);
   if (m) return m[1];
   v = v.replace(/^@/, '');
   return /^[A-Za-z0-9._]{2,30}$/.test(v) ? v : '';
@@ -406,6 +406,7 @@ function buildBoard_(t, today) {
     try { rows = rows.concat(p[1](t, today)); } catch (e) { errors.push(p[0] + ': ' + (e && e.message || e)); }
   });
   try { rows = buildVendors_(t, rows, today); } catch (e) { errors.push('외주사 소싱 리스트: ' + (e && e.message || e)); }
+  try { attachShootFolders_(rows, t.folders || []); } catch (e) { errors.push('촬영 소스 폴더: ' + (e && e.message || e)); }
   var ai = [];
   try { ai = buildAi_(t); } catch (e) { errors.push('AI 영상: ' + (e && e.message || e)); }
   return { rows: rows, ai: ai, errors: errors, statuses: STATUSES, channels: CHANNELS, today: today };
@@ -464,21 +465,45 @@ function bookedAt_(text, today) {
   return { date: String(today).slice(0, 4) + '-' + ('0' + m[1]).slice(-2) + '-' + ('0' + m[2]).slice(-2), time: m[3] ? hm_(m[3]) : '' };
 }
 
+/** '12월 3일(목) 오후 3시', '12월 16일 (수) 오후 2시 30분' 같은 내원 일자 */
+function visitAt_(text, today) {
+  var s = String(text || '');
+  var m = /(\d{1,2})\s*월\s*(\d{1,2})\s*일/.exec(s);
+  if (!m) return null;
+  var t = /(오전|오후)?\s*(\d{1,2})\s*시\s*(?:(\d{1,2})\s*분|반)?/.exec(s.slice(m.index + m[0].length));
+  var time = '';
+  if (t) {
+    var h = +t[2];
+    if (t[1] === '오후' && h < 12) h += 12;
+    time = ('0' + h).slice(-2) + ':' + (/반/.test(t[0]) ? '30' : ('0' + (t[3] || 0)).slice(-2));
+  }
+  return { date: String(today).slice(0, 4) + '-' + ('0' + m[1]).slice(-2) + '-' + ('0' + m[2]).slice(-2), time: time, visit: true };
+}
+/** 업체 시트마다 다른 '가능 일정' 열을 한 줄로 */
+function availText_(r) {
+  var v = r['촬영 가능 일정'] || r['내원 가능 일자'] || r['내원 가능한 날짜[예비일자]'] ||
+    [r['방문 가능한 날짜[예비일자]'], r['방문 가능한 시간[예비시간]']].filter(Boolean).join(' ');
+  return v ? '가능 일정: ' + String(v).replace(/\s*\n\s*/g, ' ') : '';
+}
+
 function buildVendors_(t, rows, today) {
   var out = rows.slice();
   var seen = {};
   (t.vendors || []).forEach(function (src) {
     toObjects_(src.table).forEach(function (r, i) {
-      var url = r['URL'] || r['프로필 링크'] || '';
-      var ig = igHandle_(url);
-      var acct = String(r['계정'] || '').trim();
+      // 업체마다 열 이름이 달라요 (에그 · 젠: URL/계정, 시티애드: 성함/인스타URL/단가/광고주 선정)
+      var url = r['URL'] || r['프로필 링크'] || r['인스타URL'] || r['인스타그램 URL'] || r['인스타URL (필수기입입니다)'] || '';
+      var ig = igHandle_(url) || igHandle_(r['인스타그램 아이디']);
+      var acct = String(r['계정'] || r['성함'] || '').trim();
       if (!ig && !acct) return;
-      var center = src.center || vendorCenter_(r['희망 시술']) || vendorCenter_(src.tab);
+      var center = src.center || vendorCenter_(r['희망 시술']) || vendorCenter_(r['시술 희망 부위']) || vendorCenter_(src.tab);
+      var picked = isTrue_(r['병원 선정']) || isTrue_(r['광고주 선정']);
+      var phone = r['연락처'] || r['연락처 (ex.010-0000-0000)'] || '';
       var key = [src.vendor, src.branch, center, (ig || acct).toLowerCase()].join('|');
       if (seen[key]) return;
       seen[key] = true;
 
-      var fee = money_(r['진행 비용'] || r['희망 원고료']);
+      var fee = money_(r['진행 비용'] || r['희망 원고료'] || r['단가']);
       var second = [
         r['2차 활용 비용(3개월)'] ? '3개월 ' + money_(r['2차 활용 비용(3개월)']) : '',
         r['2차 활용 비용(6개월)'] ? '6개월 ' + money_(r['2차 활용 비용(6개월)']) : '',
@@ -487,7 +512,7 @@ function buildVendors_(t, rows, today) {
         r['2차 활용 가능 기간'] ? r['2차 활용 가능 기간'] : '',
         r['2차 활용 추가 비용'] ? '추가 ' + money_(r['2차 활용 추가 비용']) : '',
       ].filter(String).join(' · ');
-      var followers = followers10k_(r['팔로워']);
+      var followers = followers10k_(r['팔로워'] || r['인스타그램 팔로워 수 (예시: 1.2만 / 5.6만 형식으로 표기)']);
       var views = String(r['최근 릴스 조회수(중앙값)'] || '').replace(/^약\s*/, '');
 
       // 이미 현황판에 올라간 사람이면 그 줄에 업체 정보만 붙여요
@@ -495,9 +520,14 @@ function buildVendors_(t, rows, today) {
         return !x.prospect && x.branch === src.branch && x.kind === '인플루언서' &&
           [x.sns, x.memo, x.link].join(' ').toLowerCase().indexOf(ig.toLowerCase()) >= 0;
       })[0];
+      // 인스타로 못 찾으면 같은 지점 · 같은 이름 (선정됐거나 같은 센터일 때만)
+      if (!hit && r['성함']) hit = out.filter(function (x) {
+        return !x.prospect && x.branch === src.branch && normName_(x.name) === normName_(r['성함']) &&
+          (picked || x.center === center);
+      })[0];
       if (hit) {
         if (!hit.agency) hit.agency = src.vendor;
-        hit.channel = '외주 소싱';
+        if (hit.kind === '인플루언서') hit.channel = '외주 소싱';
         if (!hit.fee) hit.fee = fee;
         if (!hit.second) hit.second = second;
         if (hit.followers === '') hit.followers = followers;
@@ -508,22 +538,24 @@ function buildVendors_(t, rows, today) {
       var check = String(r['진행 가능 여부'] || '').trim();
       var go = String(r['진행 여부'] || '').trim();
       var prog = String(r['진행 상태'] || '').trim();
-      var memo = [r['비고'], r['진행 취소&미선정 사유']].filter(String).join(' · ');
+      var kindNote = /업데이트/.test(r['구분'] || '') ? '' : r['구분'];
+      var memo = [kindNote, r['비고'], r['진행 취소&미선정 사유']].filter(Boolean).join(' · ');
       var status = '검토 대기', raw = check || '업체 후보', date = '', time = '';
-      var booked = bookedAt_(r['비고'], today);
+      var booked = bookedAt_(r['비고'], today) || (picked ? visitAt_(r['내원 최종 일자'], today) : null);
       if (/불가|거절|취소|미선정|^x$/i.test(check + ' ' + go)) { status = '제외'; raw = go || check; }
       else if (/업로드|편집|촬영 완료/.test(prog)) { status = '촬영 완료'; raw = prog; }
       else if (/일정 확정/.test(prog) || booked) {
-        status = '일정 확정'; raw = prog || '예약 완료';
+        status = '일정 확정'; raw = prog || (booked && booked.visit ? '내원 일자 확정' : '예약 완료');
         if (booked) { date = booked.date; time = booked.time; if (date < today) status = '촬영 완료'; }
       }
-      else if (isTrue_(r['병원 선정']) || /진행|확정|선정|^o$/i.test(go) || /섭외 확정/.test(prog)) { status = '일정 조율'; raw = prog || go || '병원 선정'; }
+      else if (picked || /진행|확정|선정|^o$/i.test(go) || /섭외 확정/.test(prog)) { status = '일정 조율'; raw = prog || go || (isTrue_(r['광고주 선정']) ? '광고주 선정' : '병원 선정'); }
       else if (check === '가능') { raw = '업체 확인: 진행 가능'; }
 
       out.push(row_({
         id: 'V' + key.replace(/[^0-9A-Za-z가-힣._|-]/g, ''), branch: src.branch, kind: '인플루언서', center: center,
         name: acct || '@' + ig, status: status, raw: raw, date: date, time: time,
-        memo: memo, avail: [ig && acct ? '@' + ig : '', r['촬영 가능 일정'] ? '가능 일정: ' + r['촬영 가능 일정'] : ''].filter(String).join(' · '),
+        memo: memo, phone: phone,
+        avail: [ig && acct ? '@' + ig : '', availText_(r)].filter(String).join(' · '),
         sns: ig ? 'https://www.instagram.com/' + ig + '/' : safeUrl_(url),
         source: src.vendor + ' · ' + src.tab, channel: '외주 소싱', agency: src.vendor, prospect: true,
         followers: followers, fee: fee, views: views, second: second,
@@ -531,4 +563,39 @@ function buildVendors_(t, rows, today) {
     });
   });
   return out;
+}
+
+/* ---------- 촬영 소스 폴더 (센터별 드라이브 폴더 안의 모델 폴더) ---------- */
+/**
+ * folders: [{ branch: '종로', center: '발톱', title: '(모델_김동연)_26.12.09', url }]
+ *  center가 비어 있으면 폴더 이름(눈썹 · 두피케어 …)으로 정하고, 그래도 없으면 센터를 따지지 않아요.
+ * 폴더 이름에서 '모델' 뒤 이름과 YY.MM.DD 날짜를 꺼내, 같은 이름 · 같은 센터인 사람에게 링크를 붙여요.
+ * 촬영일과 폴더 날짜가 둘 다 있으면 같은 날짜만 붙여요. 여러 개면 촬영일과 같은 것, 없으면 가장 최근 것.
+ */
+function parseShootFolder_(title) {
+  var t = String(title || '');
+  var m = /(?:모델|인플루언서|인플)[\s_]+([가-힣]{2,5}?)(?:\s*님)?(?=[)\s_]|$)/.exec(t);
+  if (!m) return null;
+  var d = /(\d{2})\.(\d{1,2})\.(\d{1,2})/.exec(t);
+  return { name: m[1], date: d ? '20' + d[1] + '-' + ('0' + d[2]).slice(-2) + '-' + ('0' + d[3]).slice(-2) : '' };
+}
+
+function attachShootFolders_(rows, folders) {
+  var list = [];
+  folders.forEach(function (f) {
+    var p = parseShootFolder_(f.title);
+    if (p && /^https:\/\//.test(f.url || '')) list.push({ name: p.name, date: p.date, branch: f.branch || '', center: f.center || vendorCenter_(f.title), url: f.url });
+  });
+  if (!list.length) return;
+  rows.forEach(function (r) {
+    if (r.prospect || r.src) return;
+    var nm = normName_(r.name);
+    var centers = String(r.center || '').split('+');
+    var hits = list.filter(function (f) {
+      return f.name === nm && (!f.branch || f.branch === r.branch) && (!f.center || centers.indexOf(f.center) >= 0) && !(r.date && f.date && r.date !== f.date);
+    });
+    if (!hits.length) return;
+    hits.sort(function (a, b) { return (b.date === r.date) - (a.date === r.date) || String(b.date).localeCompare(String(a.date)); });
+    r.src = hits[0].url;
+  });
 }

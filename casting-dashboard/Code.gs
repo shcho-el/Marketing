@@ -86,12 +86,37 @@ function getData() {
         if (!sh) throw new Error('탭을 찾을 수 없어요: ' + name);
         return readCols_(sh, ['URL', '프로필 링크', '계정', '팔로워', '최근 릴스 조회수(중앙값)', '희망 시술', '진행 비용', '희망 원고료',
           '2차 활용 비용(3개월)', '2차 활용 비용(6개월)', '원본 제공 비용', '2차 활용 동의', '2차 활용 가능 기간', '2차 활용 추가 비용',
-          '비고', '진행 여부', '진행 취소&미선정 사유', '진행 가능 여부', '병원 선정', '진행 상태', '촬영 가능 일정']);
+          '비고', '진행 여부', '진행 취소&미선정 사유', '진행 가능 여부', '병원 선정', '진행 상태', '촬영 가능 일정',
+          // 시티애드 양식
+          '성함', '연락처', '연락처 (ex.010-0000-0000)', '인스타URL', '인스타그램 URL', '인스타URL (필수기입입니다)', '인스타그램 아이디',
+          '인스타그램 팔로워 수 (예시: 1.2만 / 5.6만 형식으로 표기)', '단가', '구분', '광고주 선정', '시술 희망 부위',
+          '내원 최종 일자', '내원 가능 일자', '내원 가능한 날짜[예비일자]', '방문 가능한 날짜[예비일자]', '방문 가능한 시간[예비시간]']);
       });
       t.vendors.push({ vendor: v.vendor, branch: v.branch, center: v.center || '', tab: name || v.label || '리스트', table: t._ven });
     });
   });
   delete t._ven;
+
+  // 촬영 소스: 센터별 드라이브 폴더 안의 모델 폴더 (한 단계 더 안쪽까지 봐요)
+  t.folders = [];
+  (CONFIG.SHOOT_FOLDERS || []).forEach(function (f) {
+    read('_fd', '촬영 소스 폴더 · ' + (f.center || f.label || f.id), function () {
+      var out = [];
+      var walk = function (folder, depth) {
+        var it = folder.getFolders();
+        while (it.hasNext()) {
+          var c = it.next();
+          var title = c.getName();
+          out.push({ branch: f.branch || '', center: f.center || '', title: title, url: c.getUrl() });
+          if (depth < 1 && !/(모델|인플루언서|인플)[\s_]+[가-힣]/.test(title)) walk(c, depth + 1);
+        }
+      };
+      walk(DriveApp.getFolderById(f.id), 0);
+      return out;
+    });
+    t.folders = t.folders.concat(t._fd || []);
+  });
+  delete t._fd;
 
   t.agencies = CONFIG.AGENCIES || [];
   var board = buildBoard_(t, today);
