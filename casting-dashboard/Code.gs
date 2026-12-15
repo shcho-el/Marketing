@@ -11,6 +11,16 @@
 var TZ = 'Asia/Seoul';
 var CACHE_SECONDS = 60;
 
+/**
+ * 편집기에서 한 번 실행해 드라이브 · 시트 읽기 권한을 허용하는 용도예요.
+ * (권한 허용 창이 뜨면 '허용'을 누르면 끝)
+ */
+function authorize() {
+  DriveApp.getRootFolder();
+  SpreadsheetApp.openById(CONFIG.JONGNO_SHEET_ID);
+  return '권한 확인 완료';
+}
+
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('Index')
     .setTitle('오블리브 모델 인플루언서 통합 대시보드')
