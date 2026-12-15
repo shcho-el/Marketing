@@ -7,7 +7,7 @@ import schedule
 import time
 from datetime import date
 
-from config import KEYWORDS, SCHEDULE_TIME
+from config import KEYWORDS, SCHEDULE_TIME, SCHEDULE_ENABLED
 from scraper import run_all_keywords
 from database import init_db, save_results
 from notifier import send_slack
@@ -34,6 +34,10 @@ def run_scheduler() -> None:
     - 시작 즉시 1회 수집
     - 이후 매일 SCHEDULE_TIME에 자동 수집
     """
+    if not SCHEDULE_ENABLED:
+        logger.info("스케줄러 비활성화 상태 (SCHEDULE_ENABLED=False). 종료합니다.")
+        return
+
     init_db()
 
     collect_once()

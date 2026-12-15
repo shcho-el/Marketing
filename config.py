@@ -180,3 +180,4 @@ DASHBOARD_PORT = 5000
 
 # 매일 실행 시각 (24시간 형식)
 SCHEDULE_TIME = "09:00"
+SCHEDULE_ENABLED = False  # True로 바꾸면 재개
