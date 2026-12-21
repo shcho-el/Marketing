@@ -130,7 +130,7 @@ function getData() {
   });
   delete t._fd;
 
-  // 위너소재 레퍼런스: 센터별 폴더(롱래스팅/위너소재/2612 …) 안의 영상 (하위 폴더 두 단계까지)
+  // 위너소재 레퍼런스: 센터별 폴더(롱래스팅/위너소재/2612 …) 안의 영상 (하위 폴더 네 단계까지: 센터 › 주차 › 5000원 이하 …)
   t.winners = [];
   if (CONFIG.WINNER_FOLDER) {
     read('winners', '위너소재 레퍼런스 폴더', function () {
@@ -144,7 +144,7 @@ function getData() {
           out.push({ group: group, sub: sub, name: f.getName(), id: f.getId(), url: f.getUrl(), mime: mime,
             updated: Utilities.formatDate(f.getLastUpdated(), TZ, 'yyyy-MM-dd'), size: f.getSize() });
         }
-        if (depth >= 2) return;
+        if (depth >= 4) return;
         var it = folder.getFolders();
         while (it.hasNext()) {
           var c = it.next();

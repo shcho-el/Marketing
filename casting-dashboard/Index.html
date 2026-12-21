@@ -847,7 +847,7 @@ header.top .brand { gap: 20px; }
             '<span class="who">' + esc(w.model) + ' ' + esc(w.modelKind) + '</span>') : '';
           return '<div class="vc"><button type="button" class="th" data-v="' + esc(w.id) + '" aria-label="' + esc(w.name) + ' 재생">' +
             '<img alt="" loading="lazy" referrerpolicy="no-referrer" src="https://drive.google.com/thumbnail?id=' + encodeURIComponent(w.id) + '&sz=w480" onerror="this.remove()">' +
-            (w.sub ? '<span class="tag">' + esc(w.sub) + '</span>' : '') + '<span class="play">▶</span></button>' +
+            (w.sub ? '<span class="tag" title="' + esc(w.sub) + '">' + esc(w.sub.split(' / ').pop()) + '</span>' : '') + '<span class="play">▶</span></button>' +
             '<span class="vt" title="' + esc(w.name) + '">' + esc(w.name) + '</span><span class="vm">' + meta + who + '</span></div>';
         }).join('') + '</div></section>';
     }).join('') : '<p class="empty">' + (all.length ? '조건에 맞는 영상이 없어요.' : '아직 읽어 온 영상이 없어요. 설정의 WINNER_FOLDER와 드라이브 권한을 확인해 주세요.') + '</p>';
