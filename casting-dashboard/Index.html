@@ -919,7 +919,7 @@ header.top .brand { gap: 20px; }
     var sub = r.raw && r.raw !== r.status && r.raw !== '업체 후보' ? r.raw : '';
     var info = [r.avail, r.phone].filter(String).join(' · ');
     return '<tr data-id="' + esc(r.id) + '">' +
-      '<td class="b"><span class="br" data-b="' + esc(r.branch) + '">' + esc(r.branch) + '</span></td>' +
+      '<td class="b"><span class="br" data-b="' + esc(r.branch) + '">' + esc(r.branch || '미정') + '</span></td>' +
       '<td class="st"><span class="pill" data-st="' + stIdx(r.status) + '">' + esc(r.prospect && r.status === '검토 대기' ? '후보' : r.status) + '</span>' + (sub ? '<span class="raw">' + esc(sub) + '</span>' : '') + '</td>' +
       '<td class="nm"><span class="who">' + esc(r.name) + '</span>' + (info ? '<span class="age">' + esc(info) + '</span>' : '') + (links ? '<span class="links">' + links + '</span>' : '') + '</td>' +
       '<td data-l="업체">' + esc(r.agency || '업체 미기재') + '</td>' +
