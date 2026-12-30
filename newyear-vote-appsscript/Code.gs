@@ -4,6 +4,20 @@ const DAYS = ['14', '21'];
 const END = Date.parse('2027-01-04T16:00:00+09:00'); // 1월 4일 오후 4시까지
 const HEAD = ['닉네임', '14일', '21일', '양 색깔', '처음 투표', '마지막 수정', '기기 번호(수정 금지)'];
 
+/**
+ * 처음 한 번, 편집기 위쪽에서 setup을 골라 '실행'을 누른다.
+ * 권한을 승인받고 투표를 저장할 시트를 준비한다. 다시 실행해도 기존 투표는 그대로다.
+ */
+function setup() {
+  let ss = book_();
+  if (!ss) {
+    ss = SpreadsheetApp.create('오블리브 오피스 신년회 투표');
+    PropertiesService.getScriptProperties().setProperty('SHEET_ID', ss.getId());
+  }
+  sheet_();
+  console.log('준비 완료! 투표가 저장되는 시트: ' + ss.getUrl());
+}
+
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('Index')
     .setTitle('오블리브 오피스 신년회 투표')
@@ -64,8 +78,15 @@ function rows_(sh) {
   return n > 0 ? sh.getRange(2, 1, n, HEAD.length).getDisplayValues() : [];
 }
 
+/** 연결된 시트가 있으면 그것을, 없으면 setup이 만든 시트를 쓴다. */
+function book_() {
+  const id = PropertiesService.getScriptProperties().getProperty('SHEET_ID');
+  return id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
+}
+
 function sheet_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = book_();
+  if (!ss) throw new Error('저장할 시트가 없어요. Apps Script 편집기에서 setup을 한 번 실행해 주세요.');
   let sh = ss.getSheetByName(SHEET);
   if (sh) return sh;
   try {
