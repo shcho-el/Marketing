@@ -17,7 +17,7 @@ header p{margin:0 0 4px;text-wrap:balance}
 #marks .on svg{opacity:1}
 .hills{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .day{display:flex;flex-direction:column;align-items:center}
-.sun{appearance:none;border:0;padding:0;margin:92px 0 -78px;width:min(210px,41vw);aspect-ratio:1;border-radius:50%;background:#fff6f3;color:#12302e;cursor:pointer;position:relative;transform:translateY(24px);transition:transform .5s cubic-bezier(.3,1.6,.5,1),background .3s,box-shadow .3s;box-shadow:0 0 0 0 #d9342000;display:flex;flex-direction:column;align-items:center;padding-top:9%;line-height:1}
+.sun{appearance:none;border:0;padding:0;margin:92px 0 -78px;width:min(210px,41vw);aspect-ratio:1;border-radius:50%;background:#fff6f3;color:#12302e;cursor:pointer;position:relative;transform:translateY(-40px);transition:transform .5s cubic-bezier(.3,1.6,.5,1),background .3s,box-shadow .3s;box-shadow:0 0 0 0 #d9342000;display:flex;flex-direction:column;align-items:center;padding-top:9%;line-height:1}
 .sun span{font-weight:700;font-size:clamp(15px,3.6vw,19px)}
 .sun .n{font-weight:800;letter-spacing:-.05em;font-size:clamp(54px,14vw,84px);line-height:.95}
 .sun svg{width:38%;margin-top:1%}
@@ -51,9 +51,18 @@ fieldset{border:0;margin:12px 0 0;padding:0}
 #send:disabled{background:#48655f;box-shadow:none;cursor:default}
 #msg{min-height:26px;margin:12px 0 0;text-align:center}
 .note{text-wrap:balance;max-width:760px;margin:auto;padding:0 20px 34px;font-size:14px;text-align:center;color:#bcd3cf}
-@media(max-width:480px){form{grid-template-columns:84px minmax(0,1fr);gap:14px}.sun{margin:70px 0 -56px}.sun[aria-pressed=true]{transform:translateY(-44px)}}
+@media(max-width:480px){form{grid-template-columns:84px minmax(0,1fr);gap:14px}.sun{margin:70px 0 -56px;transform:translateY(-14px)}.sun[aria-pressed=true]{transform:translateY(-44px)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-#count{font-weight:800;font-size:19px}</style></head><body>
+#count{font-weight:800;font-size:19px}#clock{display:flex;justify-content:center;align-items:flex-start;gap:6px;margin:16px 0 8px}
+#clock div{width:clamp(58px,16vw,78px)}
+#clock div:first-child{margin-right:8px}
+#clock b{display:block;height:clamp(58px,16vw,76px);line-height:clamp(58px,16vw,76px);border-radius:12px;color:#fff;background:linear-gradient(#1f5a54 calc(50% - 1px),#0b2523 calc(50% - 1px) calc(50% + 1px),#123936 calc(50% + 1px));box-shadow:0 4px 0 #0b2523;font-size:clamp(34px,9.5vw,46px);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+#clock span{display:block;margin-top:9px;font-size:14px;font-weight:700;line-height:1.3}
+#clock i{font:800 30px/clamp(56px,15.5vw,72px) "Pretendard Variable",sans-serif}
+#clock.soon b{background:linear-gradient(#d93420 calc(50% - 1px),#8f1d0f calc(50% - 1px) calc(50% + 1px),#c22c1a calc(50% + 1px));box-shadow:0 4px 0 #8f1d0f}
+#clock[hidden]{display:none}
+@media(max-width:380px){#clock{gap:3px}#clock div:first-child{margin-right:4px}}
+</style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="sheep" viewBox="0 0 100 80">
 <path d="M32 58v17M44 60v15M62 60v15M73 58v17" stroke="#f0bfa6" stroke-width="6" stroke-linecap="round"/>
 <path d="M26 62a14 14 0 0 1-8-24 14 14 0 0 1 14-20 16 16 0 0 1 26-6 16 16 0 0 1 24 11 14 14 0 0 1 6 24 13 13 0 0 1-14 16 16 16 0 0 1-22 2 17 17 0 0 1-26-3z" fill="currentColor"/>
@@ -68,7 +77,8 @@ fieldset{border:0;margin:12px 0 0;padding:0}
 <div class="sky">
 <header><h1>오블리브 오피스 신년회, 언제가 좋아요?</h1>
 <p>11명 전원 필수 참여예요. 되는 날의 해를 눌러 주세요. 둘 다 되면 둘 다!</p>
-<p id="left"></p><ul id="marks" aria-hidden="true"></ul><p id="count" role="status">투표 현황을 불러오는 중이에요</p></header>
+<div id="clock" role="timer" aria-label="마감까지 남은 시간"><div><b id="cd">-</b><span>일</span></div><div><b id="ch">--</b><span>시간</span></div><i>:</i><div><b id="cm">--</b><span>분</span></div><i>:</i><div><b id="cs">--</b><span>초</span></div></div>
+<p id="left">1월 4일 월요일 밤 11시 59분에 마감해요</p><ul id="marks" aria-hidden="true"></ul><p id="count" role="status">투표 현황을 불러오는 중이에요</p></header>
 <div class="hills" id="hills"></div>
 </div>
 <div class="box"><form id="f" novalidate>
@@ -130,15 +140,23 @@ function board(){
     :left>0?`아직 ${left}명이 투표하지 않았어요`:`전원 투표 완료! ${win}`;
 }
 function clock(){
-  const h=Math.floor((END-now())/36e5);
-  $('left').textContent=closed()?'1월 4일에 마감된 투표예요':`1월 4일 월요일 밤 11시 59분 마감, ${h>=24?Math.floor(h/24)+'일 '+h%24+'시간':h>0?h+'시간':'1시간도 안'} 남았어요`;
+  if(closed())$('left').textContent='1월 4일에 마감된 투표예요';
   form();board();
+}
+// 1초마다 시계만 갱신하고, 마감 순간에 화면을 한 번 닫는다
+let shut=false;
+function tick(){
+  const t=Math.max(0,Math.ceil((END-now())/1000)),two=n=>String(n).padStart(2,'0');
+  const put=(i,v)=>{if($(i).textContent!==v)$(i).textContent=v};
+  put('cd',String(Math.floor(t/86400)));put('ch',two(Math.floor(t/3600)%24));put('cm',two(Math.floor(t/60)%60));put('cs',two(t%60));
+  $('clock').className=t<86400?'soon':'';$('clock').hidden=closed();
+  if(closed()!==shut){shut=closed();clock()}
 }
 function take(s){
   skew=s.now-Date.now();votes=s.votes;loaded=true;
   const m=mine();
   if(m&&!dirty){picks=new Set(m.days);wool=WOOL[m.wool]?m.wool:0}
-  clock();
+  clock();tick();
 }
 async function poll(){
   if(polling||busy||(loaded&&document.hidden))return;
@@ -164,7 +182,7 @@ $('f').onsubmit=async e=>{
   }catch(x){say('저장하지 못했어요. 잠시 후 다시 눌러 주세요.')}
   busy=false;form();
 };
-clock();poll();setInterval(poll,5000);setInterval(clock,30000);
+clock();poll();setInterval(poll,5000);tick();setInterval(tick,1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
 }
 </script>
