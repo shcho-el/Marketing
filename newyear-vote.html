@@ -3,30 +3,30 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>오블리브 오피스 신년회 투표</title>
-<meta name="claude:search" content="오블리브 오피스 신년회 날짜 투표. 1월 14일과 21일 중 가능한 날의 해를 눌러 띄우고 닉네임을 적어 투표하면, 내 양이 그 날짜 언덕으로 올라간다. 해돋이 하늘과 초록 언덕 그림의 실시간 날짜 투표, 일정 조율 페이지.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">
+<meta name="claude:search" content="오블리브 오피스 신년회 날짜 투표. 1월 14일과 21일 중 가능한 날의 해를 눌러 띄우고 닉네임을 적어 투표하면, 내 양이 그 날짜 언덕으로 올라간다. 연분홍 하늘, 주홍 해, 짙은 청록 언덕 그림의 실시간 날짜 투표, 일정 조율 페이지.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
 <style>
 *{box-sizing:border-box;min-width:0}
-body{margin:0;color-scheme:light;background:#a3182b;color:#3a0b14;font:17px/1.5 "Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all}
-h1,h2,b,button,.n{font-family:Jua,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-weight:400}
-.sky{background:linear-gradient(#ff7a5c,#ffc49a 420px);overflow:hidden}
+body{margin:0;color-scheme:light;background:#123936;color:#12302e;font:500 16px/1.55 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.015em;overflow-x:clip;word-break:keep-all}
+button,input{font-family:inherit;letter-spacing:inherit}h1,b,button,.n{font-weight:800;letter-spacing:-.035em}
+.sky{background:linear-gradient(#f6c3c8,#fde4de 460px);overflow:hidden}
 header{max-width:1000px;margin:auto;padding:28px 20px 0;text-align:center;position:relative;z-index:2}
-h1{font-size:clamp(32px,6vw,50px);line-height:1.08;margin:0 0 10px;text-wrap:balance}
+h1{font-size:clamp(32px,6vw,50px);line-height:1.15;margin:0 0 12px;text-wrap:balance}
 header p{margin:0 0 4px;text-wrap:balance}
 #marks{display:flex;justify-content:center;gap:4px;margin:10px 0 0;padding:0;list-style:none}
 #marks svg{display:block;width:clamp(22px,6vw,34px);height:auto;color:#fff;opacity:.35}
 #marks .on svg{opacity:1}
 .hills{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .day{display:flex;flex-direction:column;align-items:center}
-.sun{appearance:none;border:0;padding:0;margin:92px 0 -78px;width:min(210px,41vw);aspect-ratio:1;border-radius:50%;background:#ffe9c9;color:#3a0b14;cursor:pointer;position:relative;transform:translateY(24px);transition:transform .5s cubic-bezier(.3,1.6,.5,1),background .3s,box-shadow .3s;box-shadow:0 0 0 0 #ffe06600;display:flex;flex-direction:column;align-items:center;padding-top:9%;line-height:1}
-.sun span{font-size:clamp(15px,3.6vw,19px)}
-.sun .n{font-size:clamp(54px,14vw,84px);line-height:.95}
+.sun{appearance:none;border:0;padding:0;margin:92px 0 -78px;width:min(210px,41vw);aspect-ratio:1;border-radius:50%;background:#fff6f3;color:#12302e;cursor:pointer;position:relative;transform:translateY(24px);transition:transform .5s cubic-bezier(.3,1.6,.5,1),background .3s,box-shadow .3s;box-shadow:0 0 0 0 #d9342000;display:flex;flex-direction:column;align-items:center;padding-top:9%;line-height:1}
+.sun span{font-weight:700;font-size:clamp(15px,3.6vw,19px)}
+.sun .n{font-weight:800;letter-spacing:-.05em;font-size:clamp(54px,14vw,84px);line-height:.95}
 .sun svg{width:38%;margin-top:1%}
-.sun[aria-pressed=true]{transform:translateY(-62px);background:#ffd52e;box-shadow:0 0 0 12px #ffe58a80,0 0 0 26px #ffe58a40}
+.sun[aria-pressed=true]{transform:translateY(-74px);background:#d93420;color:#fff;box-shadow:0 0 0 12px #d9342026,0 0 0 26px #d9342014}
 .sun:disabled{cursor:default}
-:focus-visible{outline:4px solid #3a0b14;outline-offset:4px}
-.hill{position:relative;z-index:1;width:108%;flex:1;background:linear-gradient(#a5dc6c,#6dbb55);border-radius:50% 50% 0 0/76px 76px 0 0;padding:26px 7% 30px;text-align:center;min-height:250px;color:#17330f}
-.day:first-child .hill{background:linear-gradient(#bde57a,#7fc65b)}
+:focus-visible{outline:4px solid #12302e;outline-offset:4px}
+.hill{position:relative;z-index:1;width:108%;flex:1;background:#1f5a54;border-radius:50% 50% 0 0/76px 76px 0 0;padding:26px 7% 30px;text-align:center;min-height:250px;color:#fff}
+.day:first-child .hill{background:#2b6d65}
 .hill b{font-size:clamp(22px,5vw,30px);display:block}
 .hill small{font-size:14px;display:block;min-height:21px}
 .flock{list-style:none;margin:8px auto 0;padding:0;max-width:440px;display:grid;grid-template-columns:repeat(auto-fit,minmax(66px,1fr));gap:8px 4px}
@@ -34,36 +34,36 @@ header p{margin:0 0 4px;text-wrap:balance}
 .flock svg{display:block;width:58px;margin:auto}
 .flock .me{font-weight:700;text-decoration:underline 2px;text-underline-offset:3px}
 @keyframes hop{0%{transform:translateY(120px) scale(.5);opacity:0}45%{transform:translateY(-34px);opacity:1}70%{transform:none}85%{transform:translateY(-9px)}}
-.box{background:#a3182b;color:#fff;position:relative;z-index:2}
+.box{background:#123936;color:#fff;position:relative;z-index:2}
 form{max-width:760px;margin:auto;padding:30px 20px 24px;display:grid;grid-template-columns:120px minmax(0,1fr);gap:18px 24px;align-items:center}
 #mine svg{width:100%;display:block}
 label,legend{font-size:16px;padding:0;margin-bottom:6px;display:block}
-input[type=text]{width:100%;height:52px;border:0;border-radius:14px;background:#fff;color:#3a0b14;font:20px Jua,sans-serif;padding:0 16px}
-input::placeholder{color:#8a6068}
+input[type=text]{width:100%;height:52px;border:0;border-radius:14px;background:#fff;color:#12302e;font-size:18px;font-weight:700;padding:0 16px}
+input::placeholder{color:#5f7573}
 fieldset{border:0;margin:12px 0 0;padding:0}
 #wool{display:flex;flex-wrap:wrap;gap:4px}
 #wool label{width:44px;height:44px;display:grid;place-items:center;margin:0;cursor:pointer}
-#wool input{appearance:none;width:32px;height:32px;margin:0;border-radius:50%;background:var(--c);border:2px solid #a3182b;cursor:pointer}
+#wool input{appearance:none;width:32px;height:32px;margin:0;border-radius:50%;background:var(--c);border:2px solid #123936;cursor:pointer}
 #wool input:checked{box-shadow:0 0 0 3px #fff}
-.box :focus-visible{outline-color:#ffd52e}
+.hill :focus-visible,.box :focus-visible{outline-color:#fff}
 .go{grid-column:1/-1}
-#send{width:100%;min-height:58px;border:0;border-radius:16px;background:#ffd52e;color:#3a0b14;font-size:22px;cursor:pointer;box-shadow:0 5px 0 #d99a00}
-#send:active{transform:translateY(4px);box-shadow:0 1px 0 #d99a00}
-#send:disabled{background:#d8a9ae;box-shadow:none;cursor:default}
+#send{width:100%;min-height:58px;border:0;border-radius:16px;background:#d93420;color:#fff;font-size:20px;cursor:pointer;box-shadow:0 5px 0 #8f1d0f}
+#send:active{transform:translateY(4px);box-shadow:0 1px 0 #8f1d0f}
+#send:disabled{background:#48655f;box-shadow:none;cursor:default}
 #msg{min-height:26px;margin:12px 0 0;text-align:center}
-.note{text-wrap:balance;max-width:760px;margin:auto;padding:0 20px 34px;font-size:14px;text-align:center;color:#ffdfe0}
+.note{text-wrap:balance;max-width:760px;margin:auto;padding:0 20px 34px;font-size:14px;text-align:center;color:#bcd3cf}
 @media(max-width:480px){form{grid-template-columns:84px minmax(0,1fr);gap:14px}.sun{margin:70px 0 -56px}.sun[aria-pressed=true]{transform:translateY(-44px)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="sheep" viewBox="0 0 100 80">
-<path d="M32 58v17M44 60v15M62 60v15M73 58v17" stroke="#4b2f38" stroke-width="6" stroke-linecap="round"/>
+<path d="M32 58v17M44 60v15M62 60v15M73 58v17" stroke="#f0bfa6" stroke-width="6" stroke-linecap="round"/>
 <path d="M26 62a14 14 0 0 1-8-24 14 14 0 0 1 14-20 16 16 0 0 1 26-6 16 16 0 0 1 24 11 14 14 0 0 1 6 24 13 13 0 0 1-14 16 16 16 0 0 1-22 2 17 17 0 0 1-26-3z" fill="currentColor"/>
-<path d="M20 52a14 14 0 0 0 8 10 17 17 0 0 0 24 3 16 16 0 0 0 22-2 13 13 0 0 0 14-14q-30 14-68 3z" fill="#3a0b14" opacity=".13"/>
-<path d="M12 33q-9-4-10 4 5 6 13 3zM42 33q9-4 10 4-5 6-13 3z" fill="#4b2f38"/>
-<path d="M13 30q14-9 28 0 2 26-14 28-16-2-14-28z" fill="#4b2f38"/>
+<path d="M20 52a14 14 0 0 0 8 10 17 17 0 0 0 24 3 16 16 0 0 0 22-2 13 13 0 0 0 14-14q-30 14-68 3z" fill="#12302e" opacity=".12"/>
+<path d="M12 33q-9-4-10 4 5 6 13 3zM42 33q9-4 10 4-5 6-13 3z" fill="#f0bfa6"/>
+<path d="M13 30q14-9 28 0 2 26-14 28-16-2-14-28z" fill="#f0bfa6"/>
 <path d="M12 32q0-13 9-11 6-8 12 0 10-2 9 11-15-6-30 0z" fill="currentColor"/>
-<circle cx="21" cy="40" r="3.4" fill="#fff"/><circle cx="33" cy="40" r="3.4" fill="#fff"/><circle cx="21.500" cy="40.500" r="1.700"/><circle cx="32.500" cy="40.500" r="1.700"/>
-<path d="M23 50q4 4 8 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="16.500" cy="47" r="2.600" fill="#ff8f8f"/><circle cx="37.500" cy="47" r="2.600" fill="#ff8f8f"/>
+<circle cx="21" cy="41" r="2.4" fill="#12302e"/><circle cx="33" cy="41" r="2.4" fill="#12302e"/>
+<path d="M23 50q4 4 8 0" stroke="#12302e" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="16.500" cy="47" r="2.600" fill="#ea7f6e"/><circle cx="37.500" cy="47" r="2.600" fill="#ea7f6e"/>
 </symbol></svg>
 <main>
 <div class="sky">
@@ -83,11 +83,11 @@ fieldset{border:0;margin:12px 0 0;padding:0}
 <script>
 {
 const $=i=>document.getElementById(i),TOTAL=11,END=Date.parse('2027-01-05T00:00:00+09:00');
-const DAYS=['14','21'],WOOL=[['흰색','#ffffff'],['분홍','#ffb3cb'],['노랑','#ffe27a'],['하늘','#a9defa'],['보라','#cdb6f5'],['회색','#a79fa8']];
+const DAYS=['14','21'],WOOL=[['흰색','#ffffff'],['분홍','#ffb3bd'],['버터','#ffe0a3'],['민트','#a6dccb'],['하늘','#b3d2f3'],['회색','#a7b4b6']];
 const sheep='<svg viewBox="0 0 100 80" aria-hidden="true"><use href="#sheep"/></svg>';
 let picks=new Set(),wool=0,dirty=false,votes=[],uid=null,db=null,ready=false,busy=false,loaded=false;
 
-$('hills').innerHTML=DAYS.map(d=>`<section class="day" aria-label="1월 ${d}일"><button type="button" class="sun" id="sun${d}" aria-pressed="false" aria-label="1월 ${d}일 목요일 가능"><span>1월</span><span class="n">${d}</span><span>목요일</span><svg viewBox="0 0 60 26" fill="none" stroke="#3a0b14" stroke-width="4" stroke-linecap="round"><path d="M10 9q4-6 8 0M42 9q4-6 8 0M20 14q10 12 20 0"/></svg></button><div class="hill"><b id="n${d}">0명</b><small id="s${d}"></small><ul class="flock" id="l${d}"></ul></div></section>`).join('');
+$('hills').innerHTML=DAYS.map(d=>`<section class="day" aria-label="1월 ${d}일"><button type="button" class="sun" id="sun${d}" aria-pressed="false" aria-label="1월 ${d}일 목요일 가능"><span>1월</span><span class="n">${d}</span><span>목요일</span><svg viewBox="0 0 60 26" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M10 9q4-6 8 0M42 9q4-6 8 0M20 14q10 12 20 0"/></svg></button><div class="hill"><b id="n${d}">0명</b><small id="s${d}"></small><ul class="flock" id="l${d}"></ul></div></section>`).join('');
 $('marks').innerHTML=Array(TOTAL).fill(`<li>${sheep}</li>`).join('');
 $('wool').innerHTML=WOOL.map(([n,c],i)=>`<label><input type="radio" name="wool" id="w${i}" value="${i}" aria-label="${n}" style="--c:${c}"></label>`).join('');
 
