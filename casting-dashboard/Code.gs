@@ -16,7 +16,7 @@
  * ────────────────────────────────────────────────────────────────
  */
 
-var APP_VERSION = '2026-12-30.2';
+var APP_VERSION = '2026-12-30.3';
 
 var TZ = 'Asia/Seoul';
 /** 화면 데이터 캐시 (새로고침 버튼은 언제든 바로 다시 읽어요) */
@@ -49,8 +49,12 @@ function doGet() {
       probs.map(function (p) { return '<li>' + String(p).replace(/[<>&]/g, '') + '</li>'; }).join('') + '</ul></div>';
   });
   // 캐시에 데이터가 있으면 페이지에 바로 담아 보내요 (서버를 한 번 더 부르지 않아 빨리 떠요)
-  var raw = cacheGetRaw_('board');
-  if (raw) html = html.replace('<script>', function () { return '<script>window.__BOARD__=' + raw.replace(/</g, '\\u003c') + ';</script>\n<script>'; });
+  // 최신 캐시가 없으면 직전 데이터(최대 6시간 전)를 먼저 보여 주고, 화면이 뒤에서 새 데이터를 받아 바꿔 끼워요.
+  var raw = cacheGetRaw_('board'), stale = false;
+  if (!raw) { raw = cacheGetRaw_('board_last'); stale = !!raw; }
+  if (raw) html = html.replace('<script>', function () {
+    return '<script>window.__BOARD__=' + raw.replace(/</g, '\\u003c') + ';window.__STALE__=' + stale + ';</script>\n<script>';
+  });
   return HtmlService.createHtmlOutput(html)
     .setTitle('오블리브 모델 인플루언서 통합 대시보드')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
@@ -218,6 +222,7 @@ function buildFresh_() {
   board.logo = CONFIG.LOGO_URL || '';
   board.links.winner = CONFIG.WINNER_FOLDER ? 'https://drive.google.com/drive/folders/' + CONFIG.WINNER_FOLDER : '';
   cachePut_('board', board, CACHE_SECONDS);
+  cachePut_('board_last', board, 21600); // 직전 데이터: 최신 캐시가 비었을 때 화면을 먼저 띄우는 용도
   return board;
 }
 
