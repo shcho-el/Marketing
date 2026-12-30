@@ -362,11 +362,61 @@ header.top .brand { gap: 20px; }
 .foot { border-top: 1px solid var(--line); background: var(--surface); }
 .foot .wrap { padding-top: 28px; padding-bottom: 32px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
 .foot-logo { height: 30px; width: auto; opacity: .85; }
+
+/* ---------- 왼쪽 플로팅 메뉴 (넓은 화면) + 섹션 이동 ---------- */
+.snav { display: none; }
+.fab { position: fixed; right: 18px; bottom: 18px; z-index: 50; display: flex; flex-direction: column; gap: 10px; align-items: flex-end; }
+.fab button { border: 0; width: 48px; height: 48px; border-radius: 50%; background: var(--surface); color: var(--fg); box-shadow: 0 8px 24px rgba(20, 24, 60, .22); font-size: 18px; font-weight: 800; cursor: pointer; }
+.fab .top { opacity: 0; pointer-events: none; transition: opacity .2s ease; background: var(--grad, var(--c0)); color: #fff; }
+.fab .top.show { opacity: 1; pointer-events: auto; }
+.fab .pop { position: absolute; right: 0; bottom: 116px; width: min(280px, 86vw); max-height: 60vh; overflow: auto; background: var(--surface); border-radius: 16px; box-shadow: 0 16px 40px rgba(20, 24, 60, .25); padding: 10px; }
+.fab .pop[hidden] { display: none; }
+.navsec { display: flex; flex-direction: column; gap: 2px; }
+.navsec .h { font-size: 12px; font-weight: 800; color: var(--muted); letter-spacing: .02em; padding: 8px 10px 4px; }
+.navsec a { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; font-size: 14px; font-weight: 600; color: var(--fg); text-decoration: none; }
+.navsec a:hover { background: var(--alt); }
+.navsec a .d { width: 8px; height: 8px; border-radius: 50%; background: var(--pc, var(--c0)); flex: none; }
+.navsec a .t { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.navsec a .c { font-size: 12px; font-weight: 800; color: var(--muted); font-variant-numeric: tabular-nums; }
+.navsec a.on { background: color-mix(in srgb, var(--pc, var(--c0)) 12%, #fff); color: color-mix(in srgb, var(--pc, var(--c0)) 85%, #000); }
+@media (min-width: 1280px) {
+  .snav { display: flex; flex-direction: column; position: fixed; left: 16px; top: 16px; bottom: 16px; width: 236px; z-index: 40;
+    background: var(--surface); border-radius: 20px; box-shadow: 0 12px 36px rgba(20, 24, 60, .16); padding: 16px 10px 12px; overflow: auto; }
+  .snav .brand-s { font-size: 15px; font-weight: 800; padding: 2px 10px 12px; line-height: 1.35; }
+  .snav .brand-s small { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-top: 2px; }
+  .snav .tabsv { display: flex; flex-direction: column; gap: 3px; }
+  .snav .tabsv button { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: transparent; text-align: left; padding: 10px 9px; border-radius: 12px; font-size: 14.5px; font-weight: 700; color: var(--fg); cursor: pointer; }
+  .snav .tabsv button:hover { background: var(--alt); }
+  .snav .tabsv button .i { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-size: 14px; background: var(--alt); flex: none; }
+  .snav .tabsv button .l { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .snav .tabsv button .n { flex: none; font-size: 12px; font-weight: 800; padding: 1px 8px; border-radius: 999px; background: var(--alt); color: var(--muted); font-variant-numeric: tabular-nums; }
+  .snav .tabsv button .n small { font-size: .85em; margin-left: 1px; }
+  .snav .tabsv button[aria-current="page"] { background: var(--grad, var(--c0)); color: #fff; box-shadow: 0 6px 16px rgba(80, 90, 230, .28); }
+  .snav .tabsv button[aria-current="page"] .i, .snav .tabsv button[aria-current="page"] .n { background: rgba(255, 255, 255, .25); color: #fff; }
+  .snav hr { border: 0; border-top: 1px solid var(--line); margin: 12px 6px 4px; }
+  .snav .navsec { flex: 1; }
+  .snav .totop { margin-top: 8px; border: 0; background: var(--alt); border-radius: 12px; padding: 10px; font-size: 14px; font-weight: 700; cursor: pointer; color: var(--fg); }
+  .snav .totop:hover { background: var(--line); }
+  .wrap { padding-left: max(max(20px, 2.5vw), calc(276px - max(0px, (100vw - 1400px) / 2))); }
+  .tabs { display: none; }
+  header.top .wrap { padding-bottom: 28px; }
+  .fab { display: none; }
+}
 </style>
 </head>
 <body data-tab="calendar">
 <div class="loading" id="loading"><div style="text-align:center"><div class="spinner"></div>종로·송도 시트를 불러오는 중…</div></div>
 
+<nav class="snav" id="snav" aria-label="메뉴">
+  <div class="brand-s">오블리브 통합 현황<small>모델 · 인플루언서</small></div>
+  <div class="tabsv" id="tabsv"></div>
+  <hr>
+  <div class="navsec" id="navsec"></div>
+  <button type="button" class="totop" id="toTop">↑ 맨 위로</button>
+</nav>
+<div class="fab" id="fab"><div class="pop navsec" id="fabPop" hidden></div>
+  <button type="button" id="fabSec" aria-label="섹션 이동" title="섹션 이동">☰</button>
+  <button type="button" class="top" id="fabTop" aria-label="맨 위로" title="맨 위로">↑</button></div>
 <header class="top"><div class="wrap">
   <div class="brand"><img class="logo" id="logo" alt="Obliv Clinic" hidden><div><h1>모델·인플루언서 통합 현황</h1><div class="sub">종로 · 송도 지원자와 촬영 일정을 한곳에서 봐요 (보기 전용)</div></div></div>
   <span class="sp"></span>
@@ -591,7 +641,8 @@ header.top .brand { gap: 20px; }
     return true;
   }
 
-  function render() {
+  function render() { renderMain(); buildNav(); }
+  function renderMain() {
     document.body.dataset.tab = TAB;
     $('#fQ').placeholder = TAB === 'ai' ? '영상 제목 · 모델 · 작업자 검색' : TAB === 'win' ? '영상 이름 · 모델 · 폴더 검색' : '이름 · 연락처 · 메모 · 업체 검색';
     document.querySelectorAll('.tabs button').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === TAB)); });
@@ -800,6 +851,54 @@ header.top .brand { gap: 20px; }
         }).join('') + '</tbody></table></div></section>';
     }).join('') : '<p class="empty">조건에 맞는 영상이 없어요.</p>';
   }
+
+
+  /* ---------- 왼쪽 메뉴 · 섹션 이동 ---------- */
+  var NAV_ICON = { calendar: '📅', applicants: '🙋', vendor: '🤝', pool: '🔎', ai: '🤖', win: '🏆' };
+  function buildNav() {
+    var tabs = $('#tabsv');
+    if (tabs) tabs.innerHTML = Array.prototype.map.call(document.querySelectorAll('.tabs button'), function (b) {
+      var lab = b.querySelector('.t').textContent, n = b.querySelector('.n');
+      return '<button type="button" data-tab="' + b.dataset.tab + '"' + (b.dataset.tab === TAB ? ' aria-current="page"' : '') + '><span class="i">' + (NAV_ICON[b.dataset.tab] || '•') + '</span><span class="l">' +
+        esc(lab) + '</span><span class="n">' + (n ? n.innerHTML : '') + '</span></button>';
+    }).join('');
+    if (tabs) tabs.querySelectorAll('button').forEach(function (b) { b.onclick = function () { go(b.dataset.tab); }; });
+    var pane = document.getElementById('pane-' + TAB);
+    var secs = [{ el: $('#kpis'), t: '요약', c: '' }];
+    if (pane) pane.querySelectorAll('section.card').forEach(function (sec, i) {
+      var h = sec.querySelector('h2 .ttl'), c = sec.querySelector('h2 .cnt');
+      secs.push({ el: sec, t: (h ? h.textContent : sec.getAttribute('aria-label')) || '섹션 ' + (i + 1), c: c ? c.textContent : '', pc: sec.style.getPropertyValue('--pc') });
+    });
+    NAV_SECS = secs.filter(function (x) { return x.el && x.el.offsetParent !== null; });
+    var html = '<div class="h">이 화면 섹션</div>' + NAV_SECS.map(function (x, i) {
+      return '<a href="#" data-i="' + i + '"' + (x.pc ? ' style="--pc:' + esc(x.pc) + '"' : '') + '><span class="d"></span><span class="t">' + esc(x.t) + '</span><span class="c">' + esc(x.c) + '</span></a>';
+    }).join('');
+    ['#navsec', '#fabPop'].forEach(function (id) {
+      var box = $(id); if (!box) return;
+      box.innerHTML = html;
+      box.querySelectorAll('a').forEach(function (a) { a.onclick = function (e) {
+        e.preventDefault(); $('#fabPop').hidden = true;
+        var el = NAV_SECS[+a.dataset.i].el, bar = document.querySelector('.bar');
+        var off = bar && getComputedStyle(bar).position === 'sticky' ? bar.offsetHeight + 12 : 12;
+        window.scrollTo({ top: el.getBoundingClientRect().top + window.pageYOffset - off, behavior: 'smooth' });
+      }; });
+    });
+    spyNav();
+  }
+  var NAV_SECS = [];
+  function spyNav() {
+    var bar = document.querySelector('.bar'), lim = (bar ? bar.offsetHeight : 0) + 40, on = 0;
+    NAV_SECS.forEach(function (x, i) { if (x.el.getBoundingClientRect().top <= lim) on = i; });
+    document.querySelectorAll('.navsec a').forEach(function (a) { a.classList.toggle('on', +a.dataset.i === on); });
+    var t = $('#fabTop'); if (t) t.classList.toggle('show', window.pageYOffset > 400);
+  }
+  window.addEventListener('scroll', function () { spyNav(); }, { passive: true });
+  document.addEventListener('DOMContentLoaded', function () {
+    var top = function () { window.scrollTo({ top: 0, behavior: 'smooth' }); };
+    if ($('#toTop')) $('#toTop').onclick = top;
+    if ($('#fabTop')) $('#fabTop').onclick = top;
+    if ($('#fabSec')) $('#fabSec').onclick = function () { $('#fabPop').hidden = !$('#fabPop').hidden; };
+  });
 
   /* ---------- 탭: 위너소재 레퍼런스 (드라이브 폴더의 영상) ---------- */
   var WIN_PC = ['var(--c0)', 'var(--s3)', 'var(--c2)', 'var(--c1)', 'var(--s6)', 'var(--s5)', 'var(--s1)'];
