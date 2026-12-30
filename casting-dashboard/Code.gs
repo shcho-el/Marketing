@@ -16,7 +16,7 @@
  * ────────────────────────────────────────────────────────────────
  */
 
-var APP_VERSION = '2026-12-30.1';
+var APP_VERSION = '2026-12-30.2';
 
 var TZ = 'Asia/Seoul';
 /** 화면 데이터 캐시 (새로고침 버튼은 언제든 바로 다시 읽어요) */
@@ -35,6 +35,7 @@ function authorize() {
   DriveApp.getRootFolder();
   SpreadsheetApp.openById(CONFIG.JONGNO_SHEET_ID);
   CalendarApp.getCalendarById(CONFIG.HOLIDAY_CAL || HOLIDAY_CAL);
+  UrlFetchApp.fetch('https://calendar.google.com/calendar/ical/' + encodeURIComponent(CONFIG.HOLIDAY_CAL || HOLIDAY_CAL) + '/public/basic.ics', { muteHttpExceptions: true });
   return '권한 확인 완료';
 }
 
@@ -220,20 +221,66 @@ function buildFresh_() {
   return board;
 }
 
-/** { '2026-02-17': '설날', '2026-05-25': '대체공휴일(부처님 오신 날)' … } 작년 1월 ~ 내후년 1월 */
+/**
+ * 공휴일 { '2026-02-17': '설날', '2026-05-25': '대체공휴일(부처님 오신 날)' … } (작년 1월 ~ 내년 12월)
+ * 1) 구글이 공개한 '대한민국의 휴일' 파일(ICS)을 바로 읽어요 — 캘린더에 추가하지 않아도 돼요.
+ * 2) 안 되면 구글 캘린더(CalendarApp)에서 읽어요.
+ */
 function readHolidays_() {
-  var cal = CalendarApp.getCalendarById(CONFIG.HOLIDAY_CAL || HOLIDAY_CAL);
-  if (!cal) throw new Error("구글 캘린더에 '대한민국의 휴일' 캘린더를 추가해 주세요 (다른 캘린더 + › 관심있는 캘린더 찾아보기 › 지역 공휴일)");
-  var y = new Date().getFullYear(), out = {};
-  var tz = Session.getScriptTimeZone() || TZ;
+  var y = +Utilities.formatDate(new Date(), TZ, 'yyyy'), from = (y - 1) + '-01-01', to = (y + 1) + '-12-31';
+  var id = CONFIG.HOLIDAY_CAL || HOLIDAY_CAL, why = [];
+  try {
+    var res = UrlFetchApp.fetch('https://calendar.google.com/calendar/ical/' + encodeURIComponent(id) + '/public/basic.ics', { muteHttpExceptions: true });
+    if (res.getResponseCode() === 200) {
+      var got = parseHolidayIcs_(res.getContentText('UTF-8'), from, to);
+      if (Object.keys(got).length) return got;
+      why.push('공휴일 파일이 비어 있어요');
+    } else why.push('공휴일 파일 응답 ' + res.getResponseCode());
+  } catch (e) { why.push('공휴일 파일: ' + (e && e.message || e)); }
+
+  var cal = null;
+  try { cal = CalendarApp.getCalendarById(id); } catch (e) { why.push('캘린더: ' + (e && e.message || e)); }
+  if (!cal) throw new Error(why.concat("구글 캘린더에서도 '대한민국의 휴일'을 찾지 못했어요 (편집기에서 authorize를 실행해 권한을 허용해 주세요)").join(' / '));
+  var out = {}, tz = Session.getScriptTimeZone() || TZ;
   cal.getEvents(new Date(y - 1, 0, 1), new Date(y + 2, 0, 1)).forEach(function (e) {
-    if (/^\s*(기념일|observance)/i.test(String(e.getDescription() || ''))) return; // 공휴일이 아닌 기념일(어버이날 등)은 빼요
-    var name = e.getTitle();
+    if (/^\s*(기념일|observance)/i.test(String(e.getDescription() || ''))) return;
     var days = [];
     if (e.isAllDayEvent()) {
       for (var c = new Date(e.getAllDayStartDate()), end = e.getAllDayEndDate(); c < end; c.setDate(c.getDate() + 1)) days.push(Utilities.formatDate(c, tz, 'yyyy-MM-dd'));
     } else days.push(Utilities.formatDate(e.getStartTime(), TZ, 'yyyy-MM-dd'));
-    days.forEach(function (k) { out[k] = out[k] && out[k].indexOf(name) < 0 ? out[k] + ' · ' + name : name; });
+    days.forEach(function (k) { addHoliday_(out, k, e.getTitle()); });
+  });
+  return out;
+}
+
+function addHoliday_(out, k, name) { out[k] = out[k] && out[k].indexOf(name) < 0 ? out[k] + ' · ' + name : (out[k] || name); }
+
+/** ICS 글자에서 공휴일만 꺼내요 (기념일은 빼요). 순수 함수라 편집기 밖에서도 시험할 수 있어요. */
+function parseHolidayIcs_(text, from, to) {
+  var out = {};
+  var lines = String(text).replace(/\r\n[ \t]/g, '').replace(/\n[ \t]/g, '').split(/\r?\n/); // 접힌 줄 펴기
+  var ev = null;
+  var val = function (l) { return l.slice(l.indexOf(':') + 1).replace(/\\n/g, '\n').replace(/\\,/g, ',').replace(/\\;/g, ';').replace(/\\\\/g, '\\'); };
+  var day = function (v) { var m = String(v).match(/(\d{4})(\d{2})(\d{2})/); return m ? m[1] + '-' + m[2] + '-' + m[3] : ''; };
+  lines.forEach(function (l) {
+    if (l === 'BEGIN:VEVENT') ev = {};
+    else if (l === 'END:VEVENT' && ev) {
+      if (ev.start && ev.name && !/^\s*(기념일|observance)/i.test(ev.desc || '')) {
+        var s = ev.start, e = ev.end && ev.end > s ? ev.end : '';
+        var d = new Date(s + 'T00:00:00Z');
+        do {
+          var k = d.toISOString().slice(0, 10);
+          if (k >= from && k <= to) addHoliday_(out, k, ev.name);
+          d.setUTCDate(d.getUTCDate() + 1);
+        } while (e && d.toISOString().slice(0, 10) < e);
+      }
+      ev = null;
+    } else if (ev) {
+      if (/^DTSTART/.test(l)) ev.start = day(val(l));
+      else if (/^DTEND/.test(l)) ev.end = day(val(l));
+      else if (/^SUMMARY/.test(l)) ev.name = val(l).trim();
+      else if (/^DESCRIPTION/.test(l)) ev.desc = val(l);
+    }
   });
   return out;
 }
@@ -325,6 +372,7 @@ function checkSetup() {
   try { b = buildFresh_(); } catch (e) { bad('데이터를 만드는 중 오류: ' + (e && e.message || e)); }
   if (b) {
     if (b.errors.length) b.errors.forEach(bad); else ok('시트 · 탭 · 열 · 폴더를 모두 읽었어요');
+    if (!Object.keys(b.holidays || {}).length) bad('공휴일을 하나도 못 읽었어요 (위 오류를 확인해 주세요)');
     ok('지원자 ' + b.rows.length + '줄 · 위너소재 ' + (b.winners || []).length + '개 · 공휴일 ' + Object.keys(b.holidays || {}).length + '일');
   }
   var warm = ScriptApp.getProjectTriggers().some(function (tr) { return tr.getHandlerFunction() === 'warmCache'; });
