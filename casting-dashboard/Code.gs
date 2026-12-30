@@ -9,7 +9,11 @@
  */
 
 var TZ = 'Asia/Seoul';
-var CACHE_SECONDS = 60;
+/** 화면 데이터 캐시 (새로고침 버튼은 언제든 바로 다시 읽어요) */
+var CACHE_SECONDS = 600;
+/** 드라이브 폴더 목록은 자주 바뀌지 않아 더 오래 둬요 (폴더를 훑는 게 가장 느려요) */
+var DRIVE_CACHE_SECONDS = 1800;
+var CACHE_KEYS = ['board', 'drv_folders', 'drv_winners'];
 
 /**
  * 편집기에서 한 번 실행해 드라이브 · 시트 읽기 권한을 허용하는 용도예요.
@@ -29,9 +33,13 @@ function doGet() {
 
 /** 화면이 부르는 함수 */
 function getData() {
-  var cache = CacheService.getScriptCache();
-  var hit = cache.get('board');
-  if (hit) return JSON.parse(hit);
+  var hit = cacheGet_('board');
+  if (hit) return hit;
+  return buildFresh_();
+}
+
+/** 시트 · 폴더를 실제로 읽어 화면 데이터를 만들고 캐시에 넣어요 */
+function buildFresh_() {
 
   var today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
   var t = {};
@@ -110,7 +118,9 @@ function getData() {
   delete t._ven;
 
   // 촬영 소스: 센터별 드라이브 폴더 안의 모델 폴더 (한 단계 더 안쪽까지 봐요)
-  t.folders = [];
+  t.folders = cacheGet_('drv_folders');
+  var folderErrs = errors.length;
+  if (!t.folders) { t.folders = [];
   (CONFIG.SHOOT_FOLDERS || []).forEach(function (f) {
     read('_fd', '촬영 소스 폴더 · ' + (f.center || f.label || f.id), function () {
       var out = [];
@@ -129,10 +139,13 @@ function getData() {
     t.folders = t.folders.concat(t._fd || []);
   });
   delete t._fd;
+  if (errors.length === folderErrs) cachePut_('drv_folders', t.folders, DRIVE_CACHE_SECONDS);
+  }
 
   // 위너소재 레퍼런스: 센터별 폴더(롱래스팅/위너소재/2612 …) 안의 영상 (하위 폴더 네 단계까지: 센터 › 주차 › 5000원 이하 …)
-  t.winners = [];
-  if (CONFIG.WINNER_FOLDER) {
+  t.winners = cacheGet_('drv_winners') || [];
+  if (CONFIG.WINNER_FOLDER && !t.winners.length) {
+    var winErrs = errors.length;
     read('winners', '위너소재 레퍼런스 폴더', function () {
       var out = [];
       var walk = function (folder, group, sub, depth) {
@@ -154,6 +167,7 @@ function getData() {
       walk(DriveApp.getFolderById(CONFIG.WINNER_FOLDER), '', '', 0);
       return out;
     });
+    if (errors.length === winErrs) cachePut_('drv_winners', t.winners, DRIVE_CACHE_SECONDS);
   }
 
   t.agencies = CONFIG.AGENCIES || [];
@@ -163,14 +177,59 @@ function getData() {
   board.links = { jongno: CONFIG.JONGNO_URL || '', songdo: CONFIG.SONGDO_URL || '' };
   board.logo = CONFIG.LOGO_URL || '';
   board.links.winner = CONFIG.WINNER_FOLDER ? 'https://drive.google.com/drive/folders/' + CONFIG.WINNER_FOLDER : '';
-  try { cache.put('board', JSON.stringify(board), CACHE_SECONDS); } catch (e) { /* 크면 캐시 생략 */ }
+  cachePut_('board', board, CACHE_SECONDS);
   return board;
+}
+
+/* ---------- 캐시: 한 칸에 100KB까지라 잘게 나눠 넣어요 ---------- */
+var CHUNK_ = 25000; // 한글은 글자당 3바이트라 넉넉하게
+function cachePut_(key, obj, seconds) {
+  try {
+    var json = JSON.stringify(obj), parts = {}, n = Math.ceil(json.length / CHUNK_) || 1;
+    for (var i = 0; i < n; i++) parts[key + '_' + i] = json.slice(i * CHUNK_, (i + 1) * CHUNK_);
+    parts[key + '_n'] = String(n);
+    CacheService.getScriptCache().putAll(parts, seconds);
+  } catch (e) { /* 캐시에 못 넣으면 다음에 다시 읽어요 */ }
+}
+function cacheGet_(key) {
+  try {
+    var cache = CacheService.getScriptCache();
+    var n = +cache.get(key + '_n');
+    if (!n) return null;
+    var keys = [];
+    for (var i = 0; i < n; i++) keys.push(key + '_' + i);
+    var got = cache.getAll(keys), json = '';
+    for (var j = 0; j < n; j++) { if (got[keys[j]] == null) return null; json += got[keys[j]]; }
+    return JSON.parse(json);
+  } catch (e) { return null; }
+}
+function cacheClear_() {
+  var cache = CacheService.getScriptCache();
+  CACHE_KEYS.forEach(function (k) { cache.remove(k + '_n'); });
+}
+
+/**
+ * (선택) 미리 읽어 두기: 편집기에서 installWarmup을 한 번 실행하면 10분마다 뒤에서 데이터를 새로 만들어 둬요.
+ * 그러면 누가 열든 기다리지 않고 바로 떠요. 끄려면 removeWarmup을 실행해요.
+ */
+function warmCache() {
+  buildFresh_(); // 다 읽은 뒤에 캐시를 바꿔 끼워서, 그 사이에 여는 사람도 기다리지 않아요
+}
+function installWarmup() {
+  removeWarmup();
+  ScriptApp.newTrigger('warmCache').timeBased().everyMinutes(10).create();
+  warmCache();
+  return '10분마다 미리 읽어 두기를 켰어요';
+}
+function removeWarmup() {
+  ScriptApp.getProjectTriggers().forEach(function (tr) { if (tr.getHandlerFunction() === 'warmCache') ScriptApp.deleteTrigger(tr); });
+  return '미리 읽어 두기를 껐어요';
 }
 
 /** 새로고침 버튼: 캐시를 지우고 다시 읽어요 */
 function refreshData() {
-  CacheService.getScriptCache().remove('board');
-  return getData();
+  cacheClear_();
+  return buildFresh_();
 }
 
 function tab_(id, name) {
