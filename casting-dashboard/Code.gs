@@ -13,7 +13,9 @@ var TZ = 'Asia/Seoul';
 var CACHE_SECONDS = 600;
 /** 드라이브 폴더 목록은 자주 바뀌지 않아 더 오래 둬요 (폴더를 훑는 게 가장 느려요) */
 var DRIVE_CACHE_SECONDS = 1800;
-var CACHE_KEYS = ['board', 'drv_folders', 'drv_winners'];
+var CACHE_KEYS = ['board', 'drv_folders', 'drv_winners', 'holidays'];
+/** 공휴일: 구글 캘린더의 '대한민국의 휴일' (설날 · 추석 · 대체공휴일 · 임시공휴일까지 들어 있어요) */
+var HOLIDAY_CAL = 'ko.south_korea#holiday@group.v.calendar.google.com';
 
 /**
  * 편집기에서 한 번 실행해 드라이브 · 시트 읽기 권한을 허용하는 용도예요.
@@ -22,6 +24,7 @@ var CACHE_KEYS = ['board', 'drv_folders', 'drv_winners'];
 function authorize() {
   DriveApp.getRootFolder();
   SpreadsheetApp.openById(CONFIG.JONGNO_SHEET_ID);
+  CalendarApp.getCalendarById(CONFIG.HOLIDAY_CAL || HOLIDAY_CAL);
   return '권한 확인 완료';
 }
 
@@ -174,8 +177,19 @@ function buildFresh_() {
     if (errors.length === winErrs) cachePut_('drv_winners', t.winners, DRIVE_CACHE_SECONDS);
   }
 
+  // 공휴일 (하루에 한 번 정도만 새로 읽어도 충분해요)
+  var holidays = cacheGet_('holidays');
+  if (!holidays) {
+    var holErrs = errors.length;
+    read('_hol', '공휴일 캘린더', readHolidays_);
+    holidays = t._hol && !Array.isArray(t._hol) ? t._hol : {};
+    delete t._hol;
+    if (errors.length === holErrs) cachePut_('holidays', holidays, 21600);
+  }
+
   t.agencies = CONFIG.AGENCIES || [];
   var board = buildBoard_(t, today);
+  board.holidays = holidays;
   board.errors = errors.concat(board.errors);
   board.fetchedAt = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm');
   board.links = { jongno: CONFIG.JONGNO_URL || '', songdo: CONFIG.SONGDO_URL || '' };
@@ -183,6 +197,24 @@ function buildFresh_() {
   board.links.winner = CONFIG.WINNER_FOLDER ? 'https://drive.google.com/drive/folders/' + CONFIG.WINNER_FOLDER : '';
   cachePut_('board', board, CACHE_SECONDS);
   return board;
+}
+
+/** { '2026-02-17': '설날', '2026-05-25': '대체공휴일(부처님 오신 날)' … } 작년 1월 ~ 내후년 1월 */
+function readHolidays_() {
+  var cal = CalendarApp.getCalendarById(CONFIG.HOLIDAY_CAL || HOLIDAY_CAL);
+  if (!cal) throw new Error("구글 캘린더에 '대한민국의 휴일' 캘린더를 추가해 주세요 (다른 캘린더 + › 관심있는 캘린더 찾아보기 › 지역 공휴일)");
+  var y = new Date().getFullYear(), out = {};
+  var tz = Session.getScriptTimeZone() || TZ;
+  cal.getEvents(new Date(y - 1, 0, 1), new Date(y + 2, 0, 1)).forEach(function (e) {
+    if (/^\s*(기념일|observance)/i.test(String(e.getDescription() || ''))) return; // 공휴일이 아닌 기념일(어버이날 등)은 빼요
+    var name = e.getTitle();
+    var days = [];
+    if (e.isAllDayEvent()) {
+      for (var c = new Date(e.getAllDayStartDate()), end = e.getAllDayEndDate(); c < end; c.setDate(c.getDate() + 1)) days.push(Utilities.formatDate(c, tz, 'yyyy-MM-dd'));
+    } else days.push(Utilities.formatDate(e.getStartTime(), TZ, 'yyyy-MM-dd'));
+    days.forEach(function (k) { out[k] = out[k] && out[k].indexOf(name) < 0 ? out[k] + ' · ' + name : name; });
+  });
+  return out;
 }
 
 /* ---------- 캐시: 한 칸에 100KB까지라 잘게 나눠 넣어요 ---------- */

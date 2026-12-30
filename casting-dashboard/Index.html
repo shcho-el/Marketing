@@ -168,6 +168,13 @@ body:not([data-tab="vendor"]) .ov { display: none !important; }
 .dow.sun { color: #c2410c; } .dow.sat { color: #1d4ed8; }
 .day { min-height: 118px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 6px; display: flex; flex-direction: column; gap: 4px; background: var(--surface); }
 .day.we { background: #fafbfc; }
+.day .dtop { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.day.sun .num, .day.hol .num { color: #d03050; }
+.day.sat:not(.hol) .num { color: #2f5bd3; }
+.day.hol { background: #fff6f7; }
+.day .hn { font-size: 11.5px; font-weight: 700; color: #d03050; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.day.today .num { color: #fff; }
+.up .dh .hn { font-size: 12px; font-weight: 700; color: #d03050; }
 .day.out { background: var(--alt); }
 .day.out .num { opacity: .45; }
 .day .num { font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; }
@@ -265,6 +272,8 @@ td.d b { font-weight: 800; }
   .day.lo { min-height: 40px; }
   .more .mt { display: none; }
   .day .num { width: 22px; height: 22px; font-size: 12.5px; }
+  .day .dtop { flex-direction: column; align-items: flex-start; gap: 1px; }
+  .day .hn { font-size: 9.5px; line-height: 1.15; white-space: normal; word-break: break-all; overflow: hidden; max-width: 100%; padding-left: 2px; }
   .chip { font-size: 11px; padding: 2px 4px; }
   .chip b, .chip .ct { display: none; }
   .ok { width: 12px; height: 12px; font-size: 8px; margin-right: 2px; }
@@ -698,7 +707,8 @@ header.top .brand { gap: 20px; }
     upcoming.forEach(function (r) { var g = groups[groups.length - 1]; if (!g || g.date !== r.date) groups.push(g = { date: r.date, items: [] }); g.items.push(r); });
     $('#upcoming').innerHTML = groups.length ? groups.map(function (g) {
       var dd = dday(g.date);
-      return '<div class="dh">' + esc(fmtD(g.date)) + (dd ? '<span class="dd' + (dd === '오늘' || dd === '내일' || dd === 'D-2' ? ' soon' : '') + '">' + dd + '</span>' : '') + '<span class="k">' + g.items.length + '건</span></div>' +
+      var hn = (DATA.holidays || {})[g.date];
+      return '<div class="dh">' + esc(fmtD(g.date)) + (hn ? '<span class="hn">' + esc(hn) + '</span>' : '') + (dd ? '<span class="dd' + (dd === '오늘' || dd === '내일' || dd === 'D-2' ? ' soon' : '') + '">' + dd + '</span>' : '') + '<span class="k">' + g.items.length + '건</span></div>' +
         g.items.map(function (r) {
           return '<div class="it" role="button" tabindex="0" data-id="' + esc(r.id) + '"><span class="tm' + (r.time ? '' : ' none') + '">' + esc(r.time || '시간 미정') + '</span>' +
             '<span class="who">' + esc(r.name) + star(r) + '</span>' +
@@ -731,7 +741,10 @@ header.top .brand { gap: 20px; }
       var key = ymd(d), wd = d.getDay();
       var all = (ev[key] || []).sort(bySort);
       var open = VIEW.open === key, items = open || all.length <= MAX ? all : all.slice(0, MAX - 1);
-      h += '<div class="day' + (d.getMonth() !== VIEW.m ? ' out' : '') + (wd === 0 || wd === 6 ? ' we' : '') + (key === today ? ' today' : '') + (key < today ? ' past' : '') + (busy[Math.floor(k / 7)] ? '' : ' lo') + '"><span class="num">' + d.getDate() + '</span>' +
+      var hol = (DATA.holidays || {})[key] || '';
+      h += '<div class="day' + (d.getMonth() !== VIEW.m ? ' out' : '') + (wd === 0 || wd === 6 ? ' we' : '') + (wd === 0 ? ' sun' : wd === 6 ? ' sat' : '') + (hol ? ' hol' : '') +
+        (key === today ? ' today' : '') + (key < today ? ' past' : '') + (busy[Math.floor(k / 7)] ? '' : ' lo') + '"' + (hol ? ' title="' + esc(hol) + '"' : '') + '>' +
+        '<span class="dtop"><span class="num">' + d.getDate() + '</span>' + (hol ? '<span class="hn">' + esc(hol) + '</span>' : '') + '</span>' +
         items.map(function (r) {
           return '<button type="button" class="chip' + (r.status === '촬영 완료' ? ' done' : '') + '" data-b="' + esc(r.branch) + '" data-id="' + esc(r.id) + '" title="' +
             esc(r.branch + ' · ' + r.status + ' · ' + (r.time || '') + ' ' + r.name + ' · ' + r.center + ' · ' + r.channel + (r.agency ? ' (' + r.agency + ')' : '')) + '">' +
