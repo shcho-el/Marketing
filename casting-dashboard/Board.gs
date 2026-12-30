@@ -48,6 +48,8 @@ function hm_(v) {
 function ageOf_(v) { var n = parseInt(String(v || ''), 10); return isNaN(n) ? '' : n; }
 
 function safeUrl_(v) { var u = String(v || '').trim(); return /^https:\/\//.test(u) ? u : ''; }
+/** 칸 안의 링크를 모두 꺼내요 (줄바꿈 · 쉼표로 여러 개 들어 있어요) */
+function urls_(v) { return String(v || '').match(/https:\/\/[^\s,]+/g) || []; }
 
 function row_(o) {
   return {
@@ -56,6 +58,7 @@ function row_(o) {
     status: o.status, raw: o.raw || '', date: o.date || '', time: o.time || '',
     memo: o.memo || '', applied: o.applied || '', stage: o.stage || '', avail: o.avail || '',
     link: safeUrl_(o.link), sns: safeUrl_(o.sns), source: o.source || '',
+    profile: safeUrl_(o.profile), profileN: o.profileN || 0, etc: safeUrl_(o.etc),
     channel: o.channel || '자체 지원', agency: o.agency || '', shoot: o.shoot || '', dm: safeUrl_(o.dm),
     prospect: !!o.prospect, followers: o.followers === undefined ? '' : o.followers,
     fee: o.fee || '', views: o.views || '', second: o.second || '', src: o.src || '',
@@ -180,7 +183,11 @@ function buildJongno_(t, today) {
       id: 'J' + (a['스레드ID'] || i), branch: '종로', kind: '모델', center: centerName_(a['센터']),
       name: a['이름'], gender: a['성별'], age: ageOf_(a['나이']), phone: a['연락처'],
       status: status, raw: pick || '미검토', memo: a['메모'], applied: ymd_(a['수신일시']),
-      link: (String(a['필름메이커스'] || '').match(/https:\/\/\S+/) || [''])[0],
+      // 첨부 프로필(드라이브 파일 · 슬라이드), 기타 링크(인스타 · 유튜브 · 대용량 첨부 …), 필름메이커스
+      profile: urls_(a['첨부 프로필'])[0], profileN: urls_(a['첨부 프로필']).length,
+      sns: urls_(a['기타 링크']).filter(function (u) { return /instagram\.com/.test(u); })[0],
+      link: urls_(a['필름메이커스'])[0] || urls_(a['기타 링크']).filter(function (u) { return /youtu/.test(u); })[0],
+      etc: urls_(a['기타 링크']).filter(function (u) { return !/instagram\.com|youtu/.test(u); })[0],
       source: '지원서', channel: '자체 지원',
     };
   });

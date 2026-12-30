@@ -806,10 +806,10 @@ header.top .brand { gap: 20px; }
     var chans = F.ch ? [F.ch] : APP_CH;
     EXPORT = {
       file: '지원자', sheet: '지원자',
-      head: ['섭외 경로', '지점', '상태', '원래 상태', '이름', '구분', '센터', '촬영일', '시간', '나이', '성별', '연락처', '지원일', '출처', '업체', '메모', '가능 일정', '촬영 소스', '종로 촬영', '자료', 'SNS'],
+      head: ['섭외 경로', '지점', '상태', '원래 상태', '이름', '구분', '센터', '촬영일', '시간', '나이', '성별', '연락처', '지원일', '출처', '업체', '메모', '가능 일정', '촬영 소스', '종로 촬영', '자료', 'SNS', '프로필', '첨부 파일'],
       rows: [].concat.apply([], chans.map(function (c) { return sortRows(by(list, 'channel', c)); })).map(function (r) {
         return [r.channel, r.branch, r.status, [r.raw, r.stage].filter(String).join(' · '), r.name, r.kind, String(r.center || '').split('+').join(' · '), r.date, r.time,
-          r.age === '' ? '' : Number(r.age), r.gender, r.phone, r.applied, r.source, r.agency, r.memo, r.avail, r.src, shootUrl(r), r.link, r.sns];
+          r.age === '' ? '' : Number(r.age), r.gender, r.phone, r.applied, r.source, r.agency, r.memo, r.avail, r.src, shootUrl(r), r.link, r.sns, r.profile, r.etc];
       }),
     };
     $('#sections').innerHTML = chans.map(function (c) {
@@ -1162,7 +1162,8 @@ header.top .brand { gap: 20px; }
   }
 
   function rowHtml(r, c) {
-    var links = [['촬영 소스', r.src], ['종로 촬영', shootUrl(r)], [/youtu/.test(r.link) ? '유튜브' : '자료', r.link], ['SNS', r.sns], ['DM', r.dm]].filter(function (p) { return /^https:\/\//.test(p[1] || ''); })
+    var links = [['프로필', r.profile], ['SNS', r.sns], ['촬영 소스', r.src], ['종로 촬영', shootUrl(r)],
+      [/youtu/.test(r.link) ? '유튜브' : /filmmakers/.test(r.link) ? '필름메이커스' : '자료', r.link], ['첨부 파일', r.etc], ['DM', r.dm]].filter(function (p) { return /^https:\/\//.test(p[1] || ''); })
       .map(function (p) { return '<a href="' + esc(p[1]) + '" rel="noopener noreferrer">' + p[0] + ' ↗</a>'; }).join('');
     var sub = [r.raw && r.raw !== r.status ? r.raw : '', r.stage].filter(String).join(' · ');
     var c8 = col8(c), v8 = c === '외주 소싱' ? (r.agency || '업체 미기재') : r[c8[0]];
