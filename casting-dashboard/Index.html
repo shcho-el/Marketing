@@ -4,7 +4,7 @@
 <base target="_blank">
 <meta charset="utf-8">
 <!-- 파일 버전: Code.gs의 APP_VERSION · Board.gs의 BOARD_VERSION과 같아야 해요 (README '수정 규칙') -->
-<meta name="app-version" content="2026-12-30.3">
+<meta name="app-version" content="2026-12-30.4">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>오블리브 모델 인플루언서 통합 대시보드</title>
 <style>
@@ -669,7 +669,8 @@ header.top .brand { gap: 20px; }
     $('#pane-vendor').hidden = TAB !== 'vendor';
     $('#pane-win').hidden = TAB !== 'win';
     $('#stamp').textContent = '오늘 ' + fmtD(DATA.today) + ' · 동기화 ' + (DATA.fetchedAt || '').slice(11);
-    $('#stamp').title = LOAD_MS == null ? '' : LOAD_MS === 0 ? '페이지와 함께 바로 받음 (캐시)' : '불러오기 ' + (LOAD_MS / 1000).toFixed(1) + '초';
+    $('#stamp').title = (LOAD_MS == null ? '' : LOAD_MS === 0 ? '페이지와 함께 바로 받음 (캐시)' : '불러오기 ' + (LOAD_MS / 1000).toFixed(1) + '초') +
+      ' · 공휴일 ' + Object.keys(DATA.holidays || {}).length + '일' + (DATA.holidayFrom ? ' (' + DATA.holidayFrom + ')' : '') + ' · 버전 ' + ((DATA.version || {}).code || '?');
     $('#alerts').innerHTML = (DATA.errors || []).map(function (e) { return '<p class="alert">' + esc(e) + '</p>'; }).join('');
     var shots = base().filter(function (r) { return r.date && SHOT.indexOf(r.status) >= 0; });
     var badge = function (id, n, u) { $(id).innerHTML = n + '<small>' + u + '</small>'; };

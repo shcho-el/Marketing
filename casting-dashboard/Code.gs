@@ -16,7 +16,7 @@
  * ────────────────────────────────────────────────────────────────
  */
 
-var APP_VERSION = '2026-12-30.3';
+var APP_VERSION = '2026-12-30.4';
 
 var TZ = 'Asia/Seoul';
 /** 화면 데이터 캐시 (새로고침 버튼은 언제든 바로 다시 읽어요) */
@@ -202,19 +202,26 @@ function buildFresh_() {
 
   // 공휴일 (하루에 한 번 정도만 새로 읽어도 충분해요)
   var holidays = cacheGet_('holidays');
-  if (!holidays) {
+  if (!holidays || !holidays.days) {
     var holErrs = errors.length;
-    read('_hol', '공휴일 캘린더', readHolidays_);
-    holidays = t._hol && !Array.isArray(t._hol) ? t._hol : {};
+    read('_hol', '공휴일 (구글 공휴일 캘린더)', readHolidays_);
+    var got = t._hol && !Array.isArray(t._hol) ? t._hol : {};
     delete t._hol;
-    if (errors.length === holErrs) cachePut_('holidays', holidays, 21600);
+    if (Object.keys(got).length) {
+      holidays = { days: got, from: HOL_FROM_ };
+      if (errors.length === holErrs) cachePut_('holidays', holidays, 21600);
+    } else {
+      // 구글에서 못 읽으면 내장 표로 보여 줘요 (위 오류에 이유가 나와요). 10분 뒤 다시 시도해요.
+      holidays = { days: HOLIDAYS_BUILTIN_, from: '내장 표' };
+    }
   }
 
   COL_WARN_.forEach(function (w) { errors.push(w); });
 
   t.agencies = CONFIG.AGENCIES || [];
   var board = buildBoard_(t, today);
-  board.holidays = holidays;
+  board.holidays = holidays.days;
+  board.holidayFrom = holidays.from;
   board.errors = errors.concat(board.errors);
   board.version = { code: APP_VERSION, board: typeof BOARD_VERSION === 'undefined' ? '' : BOARD_VERSION };
   board.fetchedAt = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm');
@@ -231,6 +238,7 @@ function buildFresh_() {
  * 1) 구글이 공개한 '대한민국의 휴일' 파일(ICS)을 바로 읽어요 — 캘린더에 추가하지 않아도 돼요.
  * 2) 안 되면 구글 캘린더(CalendarApp)에서 읽어요.
  */
+var HOL_FROM_ = '';
 function readHolidays_() {
   var y = +Utilities.formatDate(new Date(), TZ, 'yyyy'), from = (y - 1) + '-01-01', to = (y + 1) + '-12-31';
   var id = CONFIG.HOLIDAY_CAL || HOLIDAY_CAL, why = [];
@@ -238,7 +246,7 @@ function readHolidays_() {
     var res = UrlFetchApp.fetch('https://calendar.google.com/calendar/ical/' + encodeURIComponent(id) + '/public/basic.ics', { muteHttpExceptions: true });
     if (res.getResponseCode() === 200) {
       var got = parseHolidayIcs_(res.getContentText('UTF-8'), from, to);
-      if (Object.keys(got).length) return got;
+      if (Object.keys(got).length) { HOL_FROM_ = '구글 공휴일 파일'; return got; }
       why.push('공휴일 파일이 비어 있어요');
     } else why.push('공휴일 파일 응답 ' + res.getResponseCode());
   } catch (e) { why.push('공휴일 파일: ' + (e && e.message || e)); }
@@ -247,6 +255,7 @@ function readHolidays_() {
   try { cal = CalendarApp.getCalendarById(id); } catch (e) { why.push('캘린더: ' + (e && e.message || e)); }
   if (!cal) throw new Error(why.concat("구글 캘린더에서도 '대한민국의 휴일'을 찾지 못했어요 (편집기에서 authorize를 실행해 권한을 허용해 주세요)").join(' / '));
   var out = {}, tz = Session.getScriptTimeZone() || TZ;
+  HOL_FROM_ = '구글 캘린더';
   cal.getEvents(new Date(y - 1, 0, 1), new Date(y + 2, 0, 1)).forEach(function (e) {
     if (/^\s*(기념일|observance)/i.test(String(e.getDescription() || ''))) return;
     var days = [];
@@ -257,6 +266,24 @@ function readHolidays_() {
   });
   return out;
 }
+
+/**
+ * 비상용 내장 공휴일 표 (구글에서 못 읽을 때만 써요). 관공서 공휴일 · 대체공휴일 · 선거일 기준.
+ * 해가 바뀌면 다음 해를 더해 주세요. 평소에는 구글 공휴일 캘린더가 알아서 반영해요.
+ */
+var HOLIDAYS_BUILTIN_ = {
+  '2026-01-01': '신정', '2026-02-16': '설날 연휴', '2026-02-17': '설날', '2026-02-18': '설날 연휴',
+  '2026-03-01': '삼일절', '2026-03-02': '대체공휴일(삼일절)', '2026-05-05': '어린이날',
+  '2026-05-24': '부처님 오신 날', '2026-05-25': '대체공휴일(부처님 오신 날)', '2026-06-03': '전국동시지방선거',
+  '2026-06-06': '현충일', '2026-08-15': '광복절', '2026-08-17': '대체공휴일(광복절)',
+  '2026-09-24': '추석 연휴', '2026-09-25': '추석', '2026-09-26': '추석 연휴',
+  '2026-10-03': '개천절', '2026-10-05': '대체공휴일(개천절)', '2026-10-09': '한글날', '2026-12-25': '기독탄신일',
+  '2027-01-01': '신정', '2027-02-06': '설날 연휴', '2027-02-07': '설날', '2027-02-08': '설날 연휴', '2027-02-09': '대체공휴일(설날)',
+  '2027-03-01': '삼일절', '2027-05-05': '어린이날', '2027-05-13': '부처님 오신 날', '2027-06-06': '현충일',
+  '2027-08-15': '광복절', '2027-08-16': '대체공휴일(광복절)', '2027-09-14': '추석 연휴', '2027-09-15': '추석', '2027-09-16': '추석 연휴',
+  '2027-10-03': '개천절', '2027-10-04': '대체공휴일(개천절)', '2027-10-09': '한글날', '2027-10-11': '대체공휴일(한글날)',
+  '2027-12-25': '기독탄신일', '2027-12-27': '대체공휴일(기독탄신일)',
+};
 
 function addHoliday_(out, k, name) { out[k] = out[k] && out[k].indexOf(name) < 0 ? out[k] + ' · ' + name : (out[k] || name); }
 
@@ -377,7 +404,8 @@ function checkSetup() {
   try { b = buildFresh_(); } catch (e) { bad('데이터를 만드는 중 오류: ' + (e && e.message || e)); }
   if (b) {
     if (b.errors.length) b.errors.forEach(bad); else ok('시트 · 탭 · 열 · 폴더를 모두 읽었어요');
-    if (!Object.keys(b.holidays || {}).length) bad('공휴일을 하나도 못 읽었어요 (위 오류를 확인해 주세요)');
+    if (b.holidayFrom === '내장 표') bad('공휴일을 구글에서 못 읽어 내장 표로 보여 주는 중이에요 (위 오류를 확인해 주세요)');
+    else ok('공휴일: ' + b.holidayFrom + '에서 읽음');
     ok('지원자 ' + b.rows.length + '줄 · 위너소재 ' + (b.winners || []).length + '개 · 공휴일 ' + Object.keys(b.holidays || {}).length + '일');
   }
   var warm = ScriptApp.getProjectTriggers().some(function (tr) { return tr.getHandlerFunction() === 'warmCache'; });

@@ -9,7 +9,7 @@
 
 /** 통합 상태 (순서대로 진행) */
 /** 파일 버전: Code.gs의 APP_VERSION · Index.html의 app-version과 같아야 해요 (README '수정 규칙') */
-var BOARD_VERSION = '2026-12-30.3';
+var BOARD_VERSION = '2026-12-30.4';
 
 var STATUSES = ['검토 대기', '연락 중', '일정 조율', '일정 확정', '촬영 완료', '보류', '제외'];
 var STATUS_RANK = { '검토 대기': 0, '제외': 1, '보류': 2, '연락 중': 3, '일정 조율': 4, '일정 확정': 5, '촬영 완료': 6 };
