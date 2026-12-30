@@ -78,7 +78,7 @@ fieldset{border:0;margin:12px 0 0;padding:0}
 <header><h1>오블리브 오피스 신년회, 언제가 좋아요?</h1>
 <p>11명 전원 필수 참여예요. 되는 날의 해를 눌러 주세요. 둘 다 되면 둘 다!</p>
 <div id="clock" role="timer" aria-label="마감까지 남은 시간"><div><b id="cd">-</b><span>일</span></div><div><b id="ch">--</b><span>시간</span></div><i>:</i><div><b id="cm">--</b><span>분</span></div><i>:</i><div><b id="cs">--</b><span>초</span></div></div>
-<p id="left">1월 4일 월요일 밤 11시 59분에 마감해요</p><ul id="marks" aria-hidden="true"></ul><p id="count" role="status">투표 현황을 불러오는 중이에요</p></header>
+<p id="left">1월 4일 월요일 오후 4시에 마감해요</p><ul id="marks" aria-hidden="true"></ul><p id="count" role="status">투표 현황을 불러오는 중이에요</p></header>
 <div class="hills" id="hills"></div>
 </div>
 <div class="box"><form id="f" novalidate>
@@ -91,7 +91,7 @@ fieldset{border:0;margin:12px 0 0;padding:0}
 </main>
 <script>
 {
-const $=i=>document.getElementById(i),TOTAL=11,END=Date.parse('2027-01-05T00:00:00+09:00');
+const $=i=>document.getElementById(i),TOTAL=11,END=Date.parse('2027-01-04T16:00:00+09:00');
 const DAYS=['14','21'],WOOL=[['흰색','#ffffff'],['분홍','#ffb3bd'],['버터','#ffe0a3'],['민트','#a6dccb'],['하늘','#b3d2f3'],['회색','#a7b4b6']];
 const sheep='<svg viewBox="0 0 100 80" aria-hidden="true"><use href="#sheep"/></svg>';
 let picks=new Set(),wool=0,dirty=false,votes=[],busy=false,loaded=false,skew=0,seq=0,polling=false,offline=false;
