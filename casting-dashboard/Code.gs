@@ -26,7 +26,11 @@ function authorize() {
 }
 
 function doGet() {
-  return HtmlService.createHtmlOutputFromFile('Index')
+  var html = HtmlService.createHtmlOutputFromFile('Index').getContent();
+  // 캐시에 데이터가 있으면 페이지에 바로 담아 보내요 (서버를 한 번 더 부르지 않아 빨리 떠요)
+  var raw = cacheGetRaw_('board');
+  if (raw) html = html.replace('<script>', function () { return '<script>window.__BOARD__=' + raw.replace(/</g, '\\u003c') + ';</script>\n<script>'; });
+  return HtmlService.createHtmlOutput(html)
     .setTitle('오블리브 모델 인플루언서 통합 대시보드')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
@@ -191,7 +195,7 @@ function cachePut_(key, obj, seconds) {
     CacheService.getScriptCache().putAll(parts, seconds);
   } catch (e) { /* 캐시에 못 넣으면 다음에 다시 읽어요 */ }
 }
-function cacheGet_(key) {
+function cacheGetRaw_(key) {
   try {
     var cache = CacheService.getScriptCache();
     var n = +cache.get(key + '_n');
@@ -200,8 +204,12 @@ function cacheGet_(key) {
     for (var i = 0; i < n; i++) keys.push(key + '_' + i);
     var got = cache.getAll(keys), json = '';
     for (var j = 0; j < n; j++) { if (got[keys[j]] == null) return null; json += got[keys[j]]; }
-    return JSON.parse(json);
+    return json;
   } catch (e) { return null; }
+}
+function cacheGet_(key) {
+  var raw = cacheGetRaw_(key);
+  try { return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
 }
 function cacheClear_() {
   var cache = CacheService.getScriptCache();

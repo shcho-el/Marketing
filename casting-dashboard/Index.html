@@ -555,9 +555,13 @@ header.top .brand { gap: 20px; }
     return new Promise(function (res, rej) { google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](); });
   }
 
+  var LOAD_MS = null;
   function load(fn) {
     var btn = $('#btnRefresh'); btn.disabled = true; btn.textContent = '불러오는 중…';
-    return api(fn || 'getData').then(function (d) {
+    var t0 = Date.now(), pre = !fn && window.__BOARD__;
+    window.__BOARD__ = null;
+    return (pre ? Promise.resolve(pre) : api(fn || 'getData')).then(function (d) {
+      LOAD_MS = pre ? 0 : Date.now() - t0;
       DATA = d; ST = d.statuses; CH = d.channels;
       if (!VIEW.init) { var t = parse(d.today) || new Date(); VIEW.y = t.getFullYear(); VIEW.m = t.getMonth(); VIEW.init = true; }
       setup(); render();
@@ -653,6 +657,7 @@ header.top .brand { gap: 20px; }
     $('#pane-vendor').hidden = TAB !== 'vendor';
     $('#pane-win').hidden = TAB !== 'win';
     $('#stamp').textContent = '오늘 ' + fmtD(DATA.today) + ' · 동기화 ' + (DATA.fetchedAt || '').slice(11);
+    $('#stamp').title = LOAD_MS == null ? '' : LOAD_MS === 0 ? '페이지와 함께 바로 받음 (캐시)' : '불러오기 ' + (LOAD_MS / 1000).toFixed(1) + '초';
     $('#alerts').innerHTML = (DATA.errors || []).map(function (e) { return '<p class="alert">' + esc(e) + '</p>'; }).join('');
     var shots = base().filter(function (r) { return r.date && SHOT.indexOf(r.status) >= 0; });
     var badge = function (id, n, u) { $(id).innerHTML = n + '<small>' + u + '</small>'; };
