@@ -6,7 +6,17 @@
  *
  * 파일: Code.gs(이 파일) · Board.gs(합치는 규칙) · Config.gs(시트 ID) · Index.html(화면)
  * 배포: 배포 > 새 배포 > 웹 앱 > 실행 사용자 "나" > 액세스 권한 "medibuilder.com 내 모든 사용자"
+ *
+ * ── 수정 규칙 (편집 권한이 있는 누구든) ─────────────────────────────
+ *  1. Code.gs · Board.gs · Index.html은 한 묶음이에요. 셋 중 하나만 예전 것으로 바꾸면
+ *     대시보드 맨 위에 빨간 안내가 떠요. 받은 최신 파일 세 개를 같이 넣어 주세요.
+ *  2. 직접 고쳤다면 세 파일의 버전 글자(APP_VERSION · BOARD_VERSION · app-version)를 똑같이 올려요.
+ *  3. Config.gs(시트 · 폴더 ID)는 이 묶음에 없어요. 덮어쓰지 말고, 항목이 빠지면 안내가 떠요.
+ *  4. 바꾼 뒤에는 편집기에서 checkSetup을 실행해 보세요. 빠진 게 있으면 실행 로그에 ⚠️로 나와요.
+ * ────────────────────────────────────────────────────────────────
  */
+
+var APP_VERSION = '2026-12-30.1';
 
 var TZ = 'Asia/Seoul';
 /** 화면 데이터 캐시 (새로고침 버튼은 언제든 바로 다시 읽어요) */
@@ -30,6 +40,13 @@ function authorize() {
 
 function doGet() {
   var html = HtmlService.createHtmlOutputFromFile('Index').getContent();
+  // 파일 묶음 · 설정 점검: 문제가 있으면 맨 위에 빨간 안내를 붙여요 (Index.html이 예전 것이어도 떠요)
+  var probs = setupProblems_(html);
+  if (probs.length) html = html.replace(/<body[^>]*>/, function (m) {
+    return m + '<div style="position:relative;z-index:9999;background:#fde8ec;color:#9f1239;border-bottom:2px solid #e11d48;padding:12px 20px;font:600 14px/1.6 sans-serif">' +
+      '⚠️ 대시보드 파일 점검: 일부 화면이 빠지거나 틀리게 나올 수 있어요.<ul style="margin:4px 0 0 18px;padding:0;font-weight:500">' +
+      probs.map(function (p) { return '<li>' + String(p).replace(/[<>&]/g, '') + '</li>'; }).join('') + '</ul></div>';
+  });
   // 캐시에 데이터가 있으면 페이지에 바로 담아 보내요 (서버를 한 번 더 부르지 않아 빨리 떠요)
   var raw = cacheGetRaw_('board');
   if (raw) html = html.replace('<script>', function () { return '<script>window.__BOARD__=' + raw.replace(/</g, '\\u003c') + ';</script>\n<script>'; });
@@ -51,20 +68,21 @@ function buildFresh_() {
   var today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
   var t = {};
   var errors = [];
+  COL_WARN_ = [];
   var read = function (key, label, fn) {
     try { t[key] = fn(); } catch (e) { t[key] = []; errors.push(label + ' 읽기 실패: ' + (e && e.message || e)); }
   };
 
   read('apply', '종로 지원서', function () {
     return readCols_(tab_(CONFIG.JONGNO_SHEET_ID, '지원서'),
-      ['수신일시', '센터', '이름', '선정', '숨김', '성별', '나이', '연락처', '필름메이커스', '메모', '스레드ID', '테스트']);
+      ['수신일시', '센터', '이름', '선정', '숨김', '성별', '나이', '연락처', '첨부 프로필', '필름메이커스', '기타 링크', '메모', '스레드ID', '테스트'], '종로 지원서');
   });
   read('picked', '종로 선정자', function () {
-    return readCols_(tab_(CONFIG.JONGNO_SHEET_ID, '선정자'), ['이름', '상태', '지원서ID', '제출 점검', '테스트']);
+    return readCols_(tab_(CONFIG.JONGNO_SHEET_ID, '선정자'), ['이름', '상태', '지원서ID', '제출 점검', '테스트'], '종로 선정자');
   });
   read('calendar', '종로 캘린더', function () {
     return readCols_(tab_(CONFIG.JONGNO_SHEET_ID, '캘린더'),
-      ['지점', '구분', '이름', '센터', '일자', '시간', '일정 상태', '진행 단계', '촬영 영상 링크', '제작 메모', '테스트', '원본ID']);
+      ['지점', '구분', '이름', '센터', '일자', '시간', '일정 상태', '진행 단계', '촬영 영상 링크', '제작 메모', '테스트', '원본ID'], '종로 캘린더');
   });
   read('ai', '종로 AI 영상(힉스필드)', function () {
     return readCols_(tab_(CONFIG.JONGNO_SHEET_ID, CONFIG.AI_TAB || '힉스필드'),
@@ -72,19 +90,19 @@ function buildFresh_() {
   });
   read('inf', '종로 인플루언서', function () {
     return readCols_(tab_(CONFIG.JONGNO_SHEET_ID, '인플루언서'),
-      ['인플루언서명', '업체', '인스타', '프로필 링크', '연락처', '센터', '일정 상태', '일자', '시간', '메모', '테스트', '고유ID']);
+      ['인플루언서명', '업체', '인스타', '프로필 링크', '연락처', '센터', '일정 상태', '일자', '시간', '메모', '테스트', '고유ID'], '종로 인플루언서');
   });
   read('sdApplicants', '송도 지원자_목록', function () {
     return readCols_(SpreadsheetApp.openById(CONFIG.SONGDO_APPLICANT_SHEET_ID).getSheets()[0],
-      ['지원 항목', '이름', '성별', '나이', '연락처', '촬영 가능 일자', 'SNS', '지원일', '폴더 링크', '지원 메일']);
+      ['지원 항목', '이름', '성별', '나이', '연락처', '촬영 가능 일자', 'SNS', '지원일', '폴더 링크', '지원 메일'], '송도 지원자_목록');
   });
   read('sdStatus', '송도 현황', function () {
     return readCols_(tab_(CONFIG.SONGDO_REQUEST_SHEET_ID, '현황'),
-      ['key', '이름', '구분', '지원 항목', '상태', '촬영일', '시간', '메모', '연락처', 'SNS']);
+      ['key', '이름', '구분', '지원 항목', '상태', '촬영일', '시간', '메모', '연락처', 'SNS'], '송도 현황');
   });
   read('sdRequests', '송도 촬영일정 신청', function () {
     return readCols_(tab_(CONFIG.SONGDO_REQUEST_SHEET_ID, '응답'),
-      ['접수 시각', '지원 항목', '본명', '전화번호', '희망 1순위', '희망 2순위', '희망 3순위']);
+      ['접수 시각', '지원 항목', '본명', '전화번호', '희망 1순위', '희망 2순위', '희망 3순위'], '송도 응답');
   });
   // 송도 자체 소싱 리스트 (인스타 DM 섭외 대상). 탭마다 따로 읽어요.
   t.sdSourcing = [];
@@ -187,10 +205,13 @@ function buildFresh_() {
     if (errors.length === holErrs) cachePut_('holidays', holidays, 21600);
   }
 
+  COL_WARN_.forEach(function (w) { errors.push(w); });
+
   t.agencies = CONFIG.AGENCIES || [];
   var board = buildBoard_(t, today);
   board.holidays = holidays;
   board.errors = errors.concat(board.errors);
+  board.version = { code: APP_VERSION, board: typeof BOARD_VERSION === 'undefined' ? '' : BOARD_VERSION };
   board.fetchedAt = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm');
   board.links = { jongno: CONFIG.JONGNO_URL || '', songdo: CONFIG.SONGDO_URL || '' };
   board.logo = CONFIG.LOGO_URL || '';
@@ -222,6 +243,7 @@ var CHUNK_ = 25000; // 한글은 글자당 3바이트라 넉넉하게
 function cachePut_(key, obj, seconds) {
   try {
     var json = JSON.stringify(obj), parts = {}, n = Math.ceil(json.length / CHUNK_) || 1;
+    key = APP_VERSION + ':' + key; // 버전이 바뀌면 예전 캐시는 쓰지 않아요
     for (var i = 0; i < n; i++) parts[key + '_' + i] = json.slice(i * CHUNK_, (i + 1) * CHUNK_);
     parts[key + '_n'] = String(n);
     CacheService.getScriptCache().putAll(parts, seconds);
@@ -230,6 +252,7 @@ function cachePut_(key, obj, seconds) {
 function cacheGetRaw_(key) {
   try {
     var cache = CacheService.getScriptCache();
+    key = APP_VERSION + ':' + key;
     var n = +cache.get(key + '_n');
     if (!n) return null;
     var keys = [];
@@ -245,7 +268,7 @@ function cacheGet_(key) {
 }
 function cacheClear_() {
   var cache = CacheService.getScriptCache();
-  CACHE_KEYS.forEach(function (k) { cache.remove(k + '_n'); });
+  CACHE_KEYS.forEach(function (k) { cache.remove(APP_VERSION + ':' + k + '_n'); });
 }
 
 /**
@@ -266,6 +289,51 @@ function removeWarmup() {
   return '미리 읽어 두기를 껐어요';
 }
 
+/* ---------- 파일 묶음 · 설정 점검 ---------- */
+var CONFIG_KEYS_ = {
+  JONGNO_SHEET_ID: '종로 시트(지원서 · 캘린더 · 인플루언서)', SONGDO_APPLICANT_SHEET_ID: '송도 지원자_목록',
+  SONGDO_REQUEST_SHEET_ID: '송도 현황 · 촬영일정 신청', SONGDO_SOURCING_SHEET_ID: '송도 자체 소싱 리스트',
+  VENDOR_SOURCES: '외주사 소싱 리스트', SHOOT_FOLDERS: '촬영 소스 폴더', WINNER_FOLDER: '위너소재 레퍼런스 폴더',
+  JONGNO_URL: '종로 현황판 링크', SONGDO_URL: '송도 현황판 링크',
+};
+function setupProblems_(indexHtml) {
+  var out = [];
+  var m = String(indexHtml || '').match(/name="app-version" content="([^"]+)"/);
+  var iv = m ? m[1] : '';
+  var bv = typeof BOARD_VERSION === 'undefined' ? '' : BOARD_VERSION;
+  if (iv !== APP_VERSION) out.push('Index.html 버전(' + (iv || '예전 파일') + ')이 Code.gs(' + APP_VERSION + ')와 달라요. 같은 묶음의 Index.html로 바꿔 주세요.');
+  if (bv !== APP_VERSION) out.push('Board.gs 버전(' + (bv || '예전 파일') + ')이 Code.gs(' + APP_VERSION + ')와 달라요. 같은 묶음의 Board.gs로 바꿔 주세요.');
+  if (typeof CONFIG === 'undefined') { out.push('Config.gs가 없어요. 시트 · 폴더 ID가 든 Config.gs를 넣어 주세요.'); return out; }
+  Object.keys(CONFIG_KEYS_).forEach(function (k) {
+    var v = CONFIG[k];
+    var empty = v == null || v === '' || (Array.isArray(v) && !v.length) || /여기에|YOUR_|xxxx|시트 ID|폴더 ID/i.test(JSON.stringify(v));
+    if (empty) out.push('Config.gs에 ' + k + '(' + CONFIG_KEYS_[k] + ')가 비어 있어서 그 부분이 화면에서 빠져요.');
+  });
+  return out;
+}
+
+/**
+ * 편집기에서 실행하는 전체 점검: 파일 버전, Config.gs, 시트 · 탭 · 열, 드라이브 폴더, 공휴일 캘린더, 미리 읽기.
+ * 실행 로그에 ✅ / ⚠️ 로 나와요. 아무것도 바꾸지 않아요.
+ */
+function checkSetup() {
+  var lines = [], ok = function (s) { lines.push('✅ ' + s); }, bad = function (s) { lines.push('⚠️ ' + s); };
+  var probs = setupProblems_(HtmlService.createHtmlOutputFromFile('Index').getContent());
+  if (probs.length) probs.forEach(bad); else ok('파일 묶음 버전 ' + APP_VERSION + ' · Config.gs 항목 모두 있음');
+  CacheService.getScriptCache().remove(APP_VERSION + ':board_n');
+  var b;
+  try { b = buildFresh_(); } catch (e) { bad('데이터를 만드는 중 오류: ' + (e && e.message || e)); }
+  if (b) {
+    if (b.errors.length) b.errors.forEach(bad); else ok('시트 · 탭 · 열 · 폴더를 모두 읽었어요');
+    ok('지원자 ' + b.rows.length + '줄 · 위너소재 ' + (b.winners || []).length + '개 · 공휴일 ' + Object.keys(b.holidays || {}).length + '일');
+  }
+  var warm = ScriptApp.getProjectTriggers().some(function (tr) { return tr.getHandlerFunction() === 'warmCache'; });
+  if (warm) ok('미리 읽어 두기 켜짐'); else lines.push('ℹ️ 미리 읽어 두기 꺼짐 (켜려면 installWarmup 실행)');
+  var text = lines.join('\n');
+  Logger.log(text);
+  return text;
+}
+
 /** 새로고침 버튼: 캐시를 지우고 다시 읽어요 */
 function refreshData() {
   cacheClear_();
@@ -283,7 +351,8 @@ function tab_(id, name) {
  * 메일 원문처럼 긴 열은 건너뛰도록, 붙어 있는 열끼리 묶어서 읽어요. 없는 열은 빈 칸이에요.
  * 머리줄은 위 5줄 중 찾는 열 이름이 가장 많이 있는 줄이에요 (1행이 비어 있는 시트도 있어서).
  */
-function readCols_(sh, names) {
+var COL_WARN_ = [];
+function readCols_(sh, names, label) {
   var lastRow = sh.getLastRow(), lastCol = sh.getLastColumn();
   if (lastRow < 1 || lastCol < 1) return [names];
   var top = sh.getRange(1, 1, Math.min(5, lastRow), lastCol).getDisplayValues();
@@ -294,6 +363,11 @@ function readCols_(sh, names) {
   });
   var header = top[headRow].map(function (h) { return String(h).trim(); });
   var cols = names.map(function (n) { return header.indexOf(n) + 1; });
+  // 꼭 있어야 하는 표(label을 준 표)에서 열 이름이 바뀌었거나 지워졌으면 알려 줘요 (조용히 빈칸이 되지 않게)
+  if (label) {
+    var miss = names.filter(function (n, i) { return !cols[i]; });
+    if (miss.length) COL_WARN_.push(label + ': 열을 찾지 못했어요 → ' + miss.join(', ') + ' (열 이름이 바뀌었는지 확인해 주세요)');
+  }
   var want = cols.filter(function (c) { return c > 0; }).sort(function (a, b) { return a - b; });
   var colData = {};
   var first = headRow + 2;
