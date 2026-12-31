@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>맛집 회전테이블</title>
-<meta name="claude:search" content="종로·을지로·명동·광화문의 오마카세와 한우 맛집 7곳을 회전테이블에 올려 돌려 보며 저녁 회식 장소를 고르는 웹앱. 접시를 돌리거나 무작위로 뽑고, 저녁 1인 가격과 인원수별 합계, 단체석, 회사에서의 도보 시간을 비교해 한 곳을 정한다. 붉은 옻칠 식당 분위기의 식당 룰렛.">
+<meta name="claude:search" content="종로·을지로·명동·광화문의 오마카세와 한우 맛집 7곳을 회전테이블에 올려 돌려 보며 저녁 신년회 장소를 고르는 웹앱. 접시를 돌리거나 무작위로 뽑고, 저녁 1인 가격과 인원수별 합계, 단체석, 회사에서의 도보 시간을 비교해 한 곳을 정한다. 붉은 옻칠 식당 분위기의 식당 룰렛.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
 <style>
@@ -17,7 +17,7 @@ button{cursor:pointer;border:0;background:none}
 .in{max-width:1180px;margin:auto;padding:24px max(16px,3vw)}
 .men{align-items:center}.men output{min-width:52px;text-align:center;font-weight:600}
 header{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center;justify-content:space-between}
-h1{font-size:clamp(32px,5vw,46px)}
+h1{font-size:clamp(32px,4vw,42px);text-wrap:balance}
 .seg{display:flex;flex-wrap:wrap;gap:4px;background:var(--deep);border-radius:26px;padding:4px}
 .seg button{min-height:44px;padding:0 17px;border-radius:22px}
 .seg [aria-pressed=true]{background:var(--cream);color:var(--ink);font-weight:600}
@@ -71,7 +71,7 @@ footer p{margin:0 0 6px;max-width:75ch}
 </head>
 <body>
 <div class="in">
-<header><h1>저녁 회식 어디로 갈까?</h1><div class="seg men" role="group" aria-label="인원"><button id="less" aria-label="한 명 줄이기">−</button><output id="men">12명</output><button id="more" aria-label="한 명 늘리기">+</button></div><div class="seg" id="tabs" role="group" aria-label="종류"></div></header>
+<header><h1>오블리브 저녁 신년회 어디에서 할까?</h1><div class="seg men" role="group" aria-label="인원"><button id="less" aria-label="한 명 줄이기">−</button><output id="men">12명</output><button id="more" aria-label="한 명 늘리기">+</button></div><div class="seg" id="tabs" role="group" aria-label="종류"></div></header>
 <main>
 <section aria-label="회전테이블">
 <div id="stage"><div class="foot"></div><div class="disc"></div><button id="rand">골라줘</button></div>
@@ -80,7 +80,7 @@ footer p{margin:0 0 6px;max-width:75ch}
 <section id="info" aria-live="polite"></section>
 </main>
 </div>
-<div id="pick" role="status" hidden><div class="in"><span>회식 장소는 <strong id="pname"></strong></span><span><button id="copy">약속 문구 복사</button> <button id="undo">다시 고르기</button></span></div></div>
+<div id="pick" role="status" hidden><div class="in"><span>신년회 장소는 <strong id="pname"></strong></span><span><button id="copy">약속 문구 복사</button> <button id="undo">다시 고르기</button></span></div></div>
 <section id="cmp"><div class="in">
 <div class="top"><h2>한눈에 비교</h2><div class="seg" id="sort" role="group" aria-label="정렬"></div></div>
 <div id="rows"></div>
@@ -196,7 +196,7 @@ $('rand').onclick=()=>{let i;do i=Math.floor(Math.random()*list.length);while(i=
 $('info').onclick=e=>{if(e.target.id==='choose'){choose(list[cur].id);$('choose').focus({preventScroll:true})}};
 $('undo').onclick=()=>choose(null);
 $('copy').onclick=async()=>{
-  const s=SHOPS.find(s=>s.id===picked),txt=`회식 장소는 ${s.n}!\n저녁 1인 ${won(s.lo,s.hi)} (${men}명 약 ${sum(s)}, 주류 별도)\n회사에서 도보 약 ${s.walk}분\n${s.a}\n${s.u}`;
+  const s=SHOPS.find(s=>s.id===picked),txt=`신년회 장소는 ${s.n}!\n저녁 1인 ${won(s.lo,s.hi)} (${men}명 약 ${sum(s)}, 주류 별도)\n회사에서 도보 약 ${s.walk}분\n${s.a}\n${s.u}`;
   try{await navigator.clipboard.writeText(txt);$('copy').textContent='복사했어요'}catch{$('copy').textContent='복사할 수 없어요'}};
 $('rows').onclick=e=>{const r=e.target.closest('.row');if(r){goto(list.findIndex(s=>s.id===r.dataset.id));stage.scrollIntoView({behavior:calm.matches?'auto':'smooth',block:'center'})}};
 addEventListener('keydown',e=>{if(e.key==='ArrowLeft')$('prev').click();if(e.key==='ArrowRight')$('next').click()});
