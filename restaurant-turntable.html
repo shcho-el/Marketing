@@ -41,10 +41,13 @@ main{display:grid;gap:24px;margin-top:clamp(24px,3.5vw,44px)}
 .dish svg{display:block;width:100%;pointer-events:none}
 .tag{position:absolute;left:50%;top:50%;transform-origin:0 0;padding:2px 9px;border-radius:12px;background:var(--wood);font-size:13px;line-height:1.5;white-space:nowrap;pointer-events:none}
 .tag.on{background:var(--cream);color:var(--ink);font-weight:600;font-size:16px}
-#rand{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:104px;height:58px;border-radius:50%;background:#d9aa62;color:var(--ink);box-shadow:0 6px 0 #8e6130;font:400 19px "Do Hyeon",sans-serif}
-#rand:active{margin-top:4px;box-shadow:0 2px 0 #8e6130}
-.nav{display:flex;justify-content:center;align-items:center;gap:14px}
-.nav button{width:48px;height:48px;border-radius:50%;background:var(--deep);font-size:22px}
+#rand{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:#e9b660;color:var(--ink);box-shadow:0 8px 0 #8e6130,inset 0 0 0 3px #f6d394;font:400 24px "Do Hyeon",sans-serif}
+#rand:active{margin-top:4px;box-shadow:0 4px 0 #8e6130,inset 0 0 0 3px #f6d394}
+#rand:hover{background:#f2c475}
+.nav{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:center;text-wrap:balance;margin-top:4px}
+.nav button{flex:none;width:72px;height:72px;border-radius:50%;background:var(--cream);color:var(--red);display:grid;place-items:center;box-shadow:0 5px 0 var(--deep)}
+.nav button:hover{background:#fff}.nav button:active{transform:translateY(3px);box-shadow:0 2px 0 var(--deep)}
+.nav svg{width:38px;fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
 #info{background:var(--cream);color:var(--ink);border-radius:20px;padding:clamp(20px,3vw,32px);align-self:start}
 #info h2{font-size:clamp(30px,4vw,40px)}
 #info p{margin:6px 0 0}
@@ -75,7 +78,7 @@ main{display:grid;gap:24px;margin-top:clamp(24px,3.5vw,44px)}
 .r{text-align:right}
 footer{font-size:14px;color:#dcbfa8;padding-top:18px}
 footer p{margin:0 0 6px;max-width:75ch}
-@media(min-width:640px){main{grid-template-columns:128px minmax(0,1fr);gap:24px}#tabs{grid-template-columns:minmax(0,1fr);gap:12px}#tabs button{padding-block:14px 16px}#info{grid-column:1/3}}
+@media(min-width:640px){.nav{position:relative;z-index:1;margin-top:-22px}.nav button{width:84px;height:84px}.nav svg{width:44px}main{grid-template-columns:128px minmax(0,1fr);gap:24px}#tabs{grid-template-columns:minmax(0,1fr);gap:12px}#tabs button{padding-block:14px 16px}#info{grid-column:1/3}}
 @media(min-width:1000px){main{grid-template-columns:136px minmax(0,1.4fr) minmax(0,1fr);gap:32px}#info{grid-column:auto;min-height:610px;display:flex;flex-direction:column}#info .act{margin-top:auto;padding-top:18px;flex:none}}
 @media(max-width:620px){.row{grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}.row .bar{grid-row:2;grid-column:1/3}.row .w{grid-row:3;grid-column:1/3;text-align:left;font-size:14px}.seg button{padding:0 14px}}
 </style>
@@ -87,7 +90,7 @@ footer p{margin:0 0 6px;max-width:75ch}
 <nav id="tabs" aria-label="종류"></nav>
 <section aria-label="회전테이블">
 <div id="stage"><div class="foot"></div><div class="disc"></div><button id="rand">골라줘</button></div>
-<div class="nav"><button id="prev" aria-label="이전 식당">←</button><span>테이블을 밀어서 돌려 보세요</span><button id="next" aria-label="다음 식당">→</button></div>
+<div class="nav"><button id="prev" aria-label="이전 식당"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4M11 5l-7 7 7 7"/></svg></button><span>테이블을 밀어서 돌려 보세요</span><button id="next" aria-label="다음 식당"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button></div>
 </section>
 <section id="info" aria-live="polite"></section>
 </main>
@@ -142,6 +145,7 @@ function layout(){
   const D=w*.94;
   disc.style.cssText=`width:${D}px;height:${D}px;margin:${-D/2}px`;
   foot.style.cssText=`width:${D}px;height:${D*tilt}px;margin:${-D*tilt/2+w*.035}px ${-D/2}px`;
+  const B=Math.max(124,w*.3);$('rand').style.cssText=`width:${B}px;height:${B*.58}px;font-size:${B*.19}px;z-index:60`;
   paint();
 }
 function paint(){
@@ -155,7 +159,6 @@ function paint(){
     t.style.zIndex=Math.round(z*50)+180;t.classList.toggle('on',i===f);
     t.style.transform=`translate(${x}px,${y+S*k*.27}px) translateX(-50%)`;
   });
-  $('rand').style.zIndex=60;
   if(f!==cur){cur=f;info()}
 }
 function spin(to,ms){
