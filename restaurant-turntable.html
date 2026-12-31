@@ -199,7 +199,11 @@ $('info').onclick=e=>{if(e.target.id==='choose'){choose(list[cur].id);$('choose'
 $('undo').onclick=()=>choose(null);
 $('copy').onclick=async()=>{
   const s=SHOPS.find(s=>s.id===picked),txt=`신년회 장소는 ${s.n}!\n저녁 1인 ${won(s.lo,s.hi)} (${men}명 약 ${sum(s)}, 주류 별도)\n회사에서 도보 약 ${s.walk}분\n${s.a}\n${s.u}`;
-  try{await navigator.clipboard.writeText(txt);$('copy').textContent='복사했어요'}catch{$('copy').textContent='복사할 수 없어요'}};
+  let ok=false;
+  try{await navigator.clipboard.writeText(txt);ok=true}catch{
+    const t=document.createElement('textarea');t.value=txt;t.style.cssText='position:fixed;top:0;opacity:0';
+    document.body.append(t);t.select();try{ok=document.execCommand('copy')}catch{}t.remove()}
+  $('copy').textContent=ok?'복사했어요':'복사할 수 없어요'};
 $('rows').onclick=e=>{const r=e.target.closest('.row');if(r){goto(list.findIndex(s=>s.id===r.dataset.id));stage.scrollIntoView({behavior:calm.matches?'auto':'smooth',block:'center'})}};
 addEventListener('keydown',e=>{if(e.key==='ArrowLeft')$('prev').click();if(e.key==='ArrowRight')$('next').click()});
 
