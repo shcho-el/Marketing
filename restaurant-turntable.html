@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>맛집 회전테이블</title>
-<meta name="claude:search" content="종로·을지로·명동·광화문의 오마카세와 한우 맛집 7곳을 회전테이블에 올려 돌려 보며 저녁 신년회 장소를 고르는 웹앱. 접시를 돌리거나 무작위로 뽑고, 저녁 1인 가격과 인원수별 합계, 단체석, 회사에서의 도보 시간을 비교해 한 곳을 정한다. 붉은 옻칠 식당 분위기의 식당 룰렛.">
+<meta name="claude:search" content="종로·을지로·명동·광화문의 오마카세와 한우 맛집 8곳을 회전테이블에 올려 돌려 보며 저녁 신년회 장소를 고르는 웹앱. 접시를 돌리거나 무작위로 뽑고, 저녁 1인 가격과 인원수별 합계, 단체석, 회사에서의 도보 시간을 비교해 한 곳을 정한다. 붉은 옻칠 식당 분위기의 식당 룰렛.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
 <style>
@@ -97,7 +97,8 @@ const SHOPS=[
 {id:'ichi',n:'스시이찌 을지로점',s:'스시이찌',c:'오마카세',k:'스시 오마카세',a:'서울 중구 을지로12길 28 제이매크로타워 2층 203호',u:'https://naver.me/GntmmXYp',walk:9,lo:3.9,hi:3.9,m:[['저녁 16가지, 90분','39,000원'],['1인 1음료 또는 주류','별도 필수']],g:'전체 13석이라 12명이면 거의 대관입니다. 미리 문의하세요.',x:'저녁은 17:30, 19:30 두 번 운영하는 예약제입니다.',art:'sushi'},
 {id:'gocheongdam',n:'고청담 광화문 디타워점',s:'고청담',c:'한우맛집',k:'한우구이',a:'서울 종로구 종로3길 17 D타워 5층',u:'https://naver.me/539MLvrQ',walk:16,lo:9.8,hi:20.8,m:[['A코스','98,000~118,000원'],['B코스','138,000~158,000원'],['C코스','158,000~178,000원'],['시그니처 코스','188,000~208,000원']],g:'6~12인룸이 있고, 12인 이상 룸은 전화로 예약합니다.',x:'룸 이용은 2시간입니다.',art:'raw'},
 {id:'gongbang',n:'종각 한우공방',s:'한우공방',c:'한우맛집',k:'숙성 한우',a:'서울 종로구 종로9길 8 1층',u:'https://naver.me/IFErFBDi',walk:8,lo:4.2,hi:9.5,m:[['1++ 한우등심 코스','42,000원'],['1++ 숙성 등심 추가','53,000원'],['살치살','72,000원']],g:'단체석 정보를 찾지 못했습니다. 전화로 확인하세요.',x:'예산은 등심 코스만 먹을 때부터 숙성 등심 1인분을 더할 때까지입니다. 영업종료로 표시한 맛집 사이트가 한 곳 있으니 영업 여부도 확인하세요.',art:'grill'},
-{id:'cheonggiwa',n:'청기와타운 을지로점',s:'청기와타운',c:'한우맛집',k:'왕갈비·한우구이',a:'서울 중구 을지로 54 1층',u:'https://naver.me/xSBfgP4V',walk:14,lo:6.2,hi:8.1,m:[['수원왕갈비 1인분','31,000원'],['한우갈비살 1인분','31,000원'],['생왕갈비 1인분','36,000원'],['청기와토장찌개','9,000원']],g:'단체석은 20명까지, 룸은 8명까지라는 후기가 있습니다.',x:'예산은 1인당 고기 2인분으로 잡았습니다.',art:'galbi'}];
+{id:'cheonggiwa',n:'청기와타운 을지로점',s:'청기와타운',c:'한우맛집',k:'왕갈비·한우구이',a:'서울 중구 을지로 54 1층',u:'https://naver.me/xSBfgP4V',walk:14,lo:6.2,hi:8.1,m:[['수원왕갈비 1인분','31,000원'],['한우갈비살 1인분','31,000원'],['생왕갈비 1인분','36,000원'],['청기와토장찌개','9,000원']],g:'단체석은 20명까지, 룸은 8명까지라는 후기가 있습니다.',x:'예산은 1인당 고기 2인분으로 잡았습니다.',art:'galbi'},
+{id:'heugujeong',n:'흑우정 을지로점',s:'흑우정',c:'한우맛집',k:'소갈비구이',a:'서울 중구 청계천로 100 지하1층 110호',u:'https://naver.me/xRgyagso',walk:5,lo:8,hi:9.4,m:[['2인 세트 700g','159,800원'],['4인 세트 1.4kg','319,800원'],['꽃갈비살','39,800원'],['평양냉면','14,000원']],g:'단체석 정보를 찾지 못했습니다. 12명 자리를 문의하세요.',x:'가격은 강남역본점 메뉴 기준이라 을지로점과 다를 수 있습니다. 예산은 세트의 1인 몫부터 냉면을 더할 때까지입니다. 한우가 아닌 블랙앵거스 소갈비로 알려진 곳이니 원산지도 확인하세요.',art:'kkot'}];
 const won=(a,b)=>a===b?`${a}만원`:`${a}만~${b}만원`,sum=s=>won(Math.round(s.lo*men),Math.round(s.hi*men));
 
 // 음식 그림
@@ -109,6 +110,7 @@ const nig=(c,l)=>`<ellipse cx="2" cy="13" rx="27" ry="9" fill="#0002"/><rect x="
 const ART={
 sushi:g(66,58,-14,1,nig('#f0803c','#ffd2a4'))+g(124,54,-14,1,nig('#c93a45','#f08d8d'))+g(97,84,-14,1,nig('#f6d9cf','#e4a094'))+'<path d="M146 82q8-12 16 0z" fill="#8dbb5d"/>',
 steak:[0,1,2,3,4].map(i=>g(58+i*20,68-i*3,14,1,cut)).join('')+leaf+'<circle cx="62" cy="96" r="5" fill="#e9b36a"/><circle cx="76" cy="99" r="3.5" fill="#e9b36a"/>',
+kkot:g(72,56,-10,1.05,slab)+g(124,60,-10,1.05,slab)+g(94,86,-10,1.05,slab)+leaf,
 raw:g(97,68,-8,1.9,slab)+leaf,
 yuk:'<ellipse cx="100" cy="82" rx="46" ry="18" fill="#7f1d20"/><path d="M58 78Q64 38 100 36Q138 38 142 78Q100 98 58 78Z" fill="#b92f35"/><path d="M68 72q12-20 24-6t24-8 18 10M74 56q12-10 22-2t26 0M80 82q14-10 40-2" fill="none" stroke="#e2676a" stroke-width="4" stroke-linecap="round"/><ellipse cx="100" cy="43" rx="17" ry="11" fill="#f7a823"/><ellipse cx="95" cy="39" rx="6" ry="3" fill="#ffe09a"/>'+leaf,
 pot:'<ellipse cx="100" cy="74" rx="66" ry="36" fill="#1c1b1d"/><ellipse cx="100" cy="68" rx="66" ry="34" fill="#3a393d"/><ellipse cx="100" cy="68" rx="57" ry="27" fill="#7a3d1d"/>'+g(78,62,-20,.85,slab)+g(118,60,16,.8,slab)+g(102,80,0,.75,slab)+'<rect x="136" y="66" width="14" height="10" rx="2" fill="#fff6df"/><path d="M52 72q8-12 16 0z" fill="#e8dcc6"/><path d="M60 80l16 6M140 56l-10-8" stroke="#6fa850" stroke-width="5" stroke-linecap="round"/>',
@@ -138,7 +140,7 @@ function paint(){
     const a=rot+i*T/list.length,z=Math.cos(a),k=.8+.2*z,x=Math.sin(a)*X,y=z*Y;
     d.style.width=S+'px';d.style.zIndex=Math.round(z*50)+60;
     d.style.transform=`translate(-50%,-50%) translate(${x}px,${y}px) scale(${k})`;
-    t.style.zIndex=Math.round(z*50)+(i===f?130:61);t.classList.toggle('on',i===f);
+    t.style.zIndex=Math.round(z*50)+180;t.classList.toggle('on',i===f);
     t.style.transform=`translate(${x}px,${y+S*k*.27}px) translateX(-50%)`;
   });
   $('rand').style.zIndex=60;
